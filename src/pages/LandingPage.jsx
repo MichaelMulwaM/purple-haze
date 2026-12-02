@@ -164,4 +164,126 @@ export function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                   color: 'var(--text-muted)',
                   marginBottom: '0.3rem',
                 }}
-              ></label>
+              >
+                ISSUE TITLE
+              </label>
+              <input
+                id="visitor-title"
+                type="text"
+                className="input"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Main lobby lift not stopping on 3rd floor"
+                required
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="visitor-desc"
+                style={{
+                  display: 'block',
+                  fontSize: '0.76rem',
+                  color: 'var(--text-muted)',
+                  marginBottom: '0.3rem',
+                }}
+              >
+                SHORT DESCRIPTION
+              </label>
+              <textarea
+                id="visitor-desc"
+                className="textarea"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe what you noticed and the exact shared location..."
+                required
+              />
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                gap: '0.75rem',
+              }}
+            >
+              <div>
+                <label
+                  htmlFor="visitor-contact"
+                  style={{
+                    display: 'block',
+                    fontSize: '0.76rem',
+                    color: 'var(--text-muted)',
+                    marginBottom: '0.3rem',
+                  }}
+                >
+                  NAME / PHONE (OPTIONAL)
+                </label>
+                <input
+                  id="visitor-contact"
+                  type="text"
+                  className="input"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  placeholder="Optional"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="visitor-photo"
+                  style={{
+                    display: 'block',
+                    fontSize: '0.76rem',
+                    color: 'var(--text-muted)',
+                    marginBottom: '0.3rem',
+                  }}
+                >
+                  ATTACH PHOTO (OPTIONAL)
+                </label>
+                <input
+                  id="visitor-photo"
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  className="input"
+                />
+                {photoName && (
+                  <div
+                    style={{
+                      fontSize: '0.75rem',
+                      color: 'var(--text-secondary)',
+                      marginTop: '0.25rem',
+                    }}
+                  >
+                    Selected: {photoName}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {submittedMessage && (
+              <div
+                style={{
+                  padding: '0.65rem 0.8rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--bg-inset)',
+                  color: 'var(--accent-gold)',
+                  fontSize: '0.84rem',
+                }}
+              >
+                {submittedMessage}
+              </div>
+            )}
+
+            <button type="submit" className="btn btn-gold">
+              Submit Visitor Report
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default LandingPage;
