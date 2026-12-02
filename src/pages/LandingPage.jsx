@@ -35,3 +35,18 @@ export function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
       'Visitor report sent to the Maintenance Admin queue for caretaker verification.'
     );
   };
+
+  return (
+    <div>
+      <section className="hero-compact">
+        <div className="container">
+          <span className="badge badge-active">
+            Kileleshwa, Nairobi • Purple Haze Residences
+          </span>
+          <h1>
+            Elevated living, <span>effortlessly maintained.</span>
+          </h1>
+          <p>
+            Log private apartment requests, track shared amenities, and keep
+            facility records organized across Purple Haze.
+          </p>
