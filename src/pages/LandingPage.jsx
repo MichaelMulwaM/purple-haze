@@ -71,3 +71,97 @@ export function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
           </div>
         </div>
       </section>
+
+      <section
+        id="visitor-report"
+        className="container"
+        style={{ paddingTop: '2rem' }}
+      >
+        <div
+          className="card"
+          style={{
+            padding: '1.5rem',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+            gap: '1.5rem',
+          }}
+        >
+          <div>
+            <div
+              style={{
+                fontSize: '0.75rem',
+                color: 'var(--accent-gold)',
+                fontWeight: 600,
+                marginBottom: '0.4rem',
+              }}
+            >
+              VISITOR & GUEST REPORTING • NO ACCOUNT REQUIRED
+            </div>
+            <h2 style={{ fontSize: '1.4rem', marginBottom: '0.6rem' }}>
+              Spotted an issue in a shared area?
+            </h2>
+            <p
+              style={{
+                color: 'var(--text-secondary)',
+                fontSize: '0.9rem',
+                marginBottom: '1rem',
+              }}
+            >
+              Visitors and guests can report shared facility issues—such as
+              lift faults, lobby lighting, or parking gate trouble—without an
+              account. Private unit requests require a verified resident login.
+            </p>
+            <div
+              style={{
+                padding: '0.75rem',
+                borderRadius: '8px',
+                backgroundColor: 'var(--bg-inset)',
+                border: '1px solid var(--border-subtle)',
+                fontSize: '0.82rem',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              All visitor submissions appear in the Maintenance Admin Active
+              Queue for caretaker verification.
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSubmit}
+            style={{ display: 'grid', gap: '0.85rem' }}
+          >
+            <div>
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: '0.76rem',
+                  color: 'var(--text-muted)',
+                  marginBottom: '0.4rem',
+                }}
+              >
+                SHARED ZONE
+              </label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                {SHARED_ZONES.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setZone(item)}
+                    className={`btn ${zone === item ? 'btn-gold' : 'btn-ghost'}`}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="visitor-title"
+                style={{
+                  display: 'block',
+                  fontSize: '0.76rem',
+                  color: 'var(--text-muted)',
+                  marginBottom: '0.3rem',
+                }}
+              ></label>
