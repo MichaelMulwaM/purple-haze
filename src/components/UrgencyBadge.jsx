@@ -8,4 +8,5 @@ export function UrgencyBadge({ urgency }) {
   return <span className={`badge ${variantClass}`}>{urgency}</span>;
 }
 
+
 export default UrgencyBadge;
