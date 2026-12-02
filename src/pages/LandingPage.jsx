@@ -50,3 +50,24 @@ export function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
             Log private apartment requests, track shared amenities, and keep
             facility records organized across Purple Haze.
           </p>
+
+          <div className="hero-actions">
+            <button
+              type="button"
+              className="btn btn-gold"
+              onClick={onNavigateToPortal}
+            >
+              Resident Sign In
+            </button>
+            <a href="#visitor-report" className="btn btn-ghost">
+              Report a Visitor Issue ↓
+            </a>
+          </div>
+
+          <div className="status-strip">
+            <span>Kileleshwa, Nairobi • Purple Haze Residences</span>
+            <span>Caretaker & Maintenance Desk Open</span>
+            <span>Private & Shared Requests • Direct WhatsApp Support</span>
+          </div>
+        </div>
+      </section>
