@@ -74,7 +74,8 @@ function SignInPage({ accounts = [], onLoginSuccess, onRegisterResident, onBackT
     onRegisterResident(newResident);
   };
 
-  <section style={{ padding: '2.5rem 0 3.25rem' }}>
+  return (
+    <section style={{ padding: '2.5rem 0 3.25rem' }}>
       <div className="ph-container" style={{ maxWidth: '500px' }}>
         <button
           type="button"
@@ -219,3 +220,179 @@ function SignInPage({ accounts = [], onLoginSuccess, onRegisterResident, onBackT
               <button type="submit" className="btn-gold" style={{ width: '100%' }}>
                 Sign In to Portal
               </button>
+
+              
+              <div
+                style={{
+                  marginTop: '0.6rem',
+                  paddingTop: '1rem',
+                  borderTop: '1px solid var(--border-subtle)',
+                }}
+              >
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.07em',
+                    color: 'var(--text-secondary)',
+                    marginBottom: '0.6rem',
+                  }}
+                >
+                  QUICK DEMO LOGIN
+                </span>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, 1fr)',
+                    gap: '0.5rem',
+                  }}
+                >
+                  {accounts
+                    .filter((a) => a.status === 'active')
+                    .slice(0, 3)
+                    .map((acc) => (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        className="btn-ghost"
+                        style={{
+                          padding: '0.55rem 0.45rem',
+                          fontSize: '0.76rem',
+                          textAlign: 'center',
+                        }}
+                        onClick={() => onLoginSuccess(acc)}
+                      >
+                        {acc.role === 'resident'
+                          ? 'Resident'
+                          : acc.role === 'admin'
+                          ? 'Caretaker'
+                          : 'Super Admin'}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </form>
+          ) : (
+            <form
+              onSubmit={handleSignUpSubmit}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
+            >
+              <div>
+                <label className="ph-label" htmlFor="reg-name">
+                  FULL NAME
+                </label>
+                <input
+                  id="reg-name"
+                  type="text"
+                  className="ph-input"
+                  placeholder="e.g., Wanjiku Njoroge"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '0.75rem',
+                }}
+              >
+                <div>
+                  <label className="ph-label" htmlFor="reg-phone">
+                    PHONE NUMBER
+                  </label>
+                  <input
+                    id="reg-phone"
+                    type="tel"
+                    className="ph-input"
+                    placeholder="+254 712 345 678"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="ph-label" htmlFor="reg-unit">
+                    APARTMENT / UNIT
+                  </label>
+                  <input
+                    id="reg-unit"
+                    type="text"
+                    className="ph-input"
+                    placeholder="e.g., Apt B-402"
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="ph-label" htmlFor="reg-email">
+                  EMAIL ADDRESS
+                </label>
+                <input
+                  id="reg-email"
+                  type="email"
+                  className="ph-input"
+                  placeholder="resident@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '0.75rem',
+                }}
+              >
+                <div>
+                  <label className="ph-label" htmlFor="reg-invite">
+                    BUILDING INVITE CODE
+                  </label>
+                  <input
+                    id="reg-invite"
+                    type="text"
+                    className="ph-input"
+                    placeholder="PH-KILELESHWA-2026"
+                    value={inviteCode}
+                    onChange={(e) => setInviteCode(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="ph-label" htmlFor="reg-pass">
+                    PASSWORD
+                  </label>
+                  <input
+                    id="reg-pass"
+                    type="password"
+                    className="ph-input"
+                    placeholder="Create password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <button type="submit" className="btn-gold" style={{ width: '100%' }}>
+                Register Resident Account
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default SignInPage;
