@@ -73,3 +73,149 @@ function SignInPage({ accounts = [], onLoginSuccess, onRegisterResident, onBackT
 
     onRegisterResident(newResident);
   };
+
+  <section style={{ padding: '2.5rem 0 3.25rem' }}>
+      <div className="ph-container" style={{ maxWidth: '500px' }}>
+        <button
+          type="button"
+          className="btn-ghost"
+          style={{
+            padding: '0.45rem 0.85rem',
+            fontSize: '0.8rem',
+            marginBottom: '1rem',
+          }}
+          onClick={onBackToLanding}
+        >
+          ← Back to Overview
+        </button>
+
+        <div className="ph-card" style={{ padding: '1.85rem' }}>
+          <span
+            style={{
+              display: 'inline-block',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              letterSpacing: '0.09em',
+              color: 'var(--accent-gold)',
+              marginBottom: '0.45rem',
+            }}
+          >
+            PURPLE HAZE • UNIFIED ACCESS PORTAL
+          </span>
+
+          <h1
+            style={{
+              margin: '0 0 0.4rem',
+              fontSize: '1.5rem',
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+            }}
+          >
+            {mode === 'signin'
+              ? 'Sign in to Purple Haze'
+              : 'Create Resident Account'}
+          </h1>
+          <p
+            style={{
+              margin: '0 0 1.25rem',
+              fontSize: '0.88rem',
+              color: 'var(--text-secondary)',
+              lineHeight: 1.55,
+            }}
+          >
+            {mode === 'signin'
+              ? 'One secure sign-in for Residents, Caretaker Desk, and Property Management. Your role routes automatically.'
+              : 'Verified Purple Haze tenants only. Admin & Super Admin accounts are provisioned exclusively by Property Management.'}
+          </p>
+
+          {/* Mode Toggle Tabs */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '0.5rem',
+              padding: '0.3rem',
+              borderRadius: '10px',
+              background: 'var(--bg-canvas)',
+              border: '1px solid var(--border-subtle)',
+              marginBottom: '1.25rem',
+            }}
+          >
+            <button
+              type="button"
+              className={mode === 'signin' ? 'btn-gold' : 'btn-ghost'}
+              style={{ border: 'none', padding: '0.55rem', fontSize: '0.84rem' }}
+              onClick={() => {
+                setMode('signin');
+                setError('');
+              }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              className={mode === 'signup' ? 'btn-gold' : 'btn-ghost'}
+              style={{ border: 'none', padding: '0.55rem', fontSize: '0.84rem' }}
+              onClick={() => {
+                setMode('signup');
+                setError('');
+              }}
+            >
+              Resident Sign Up
+            </button>
+          </div>
+
+          {error && (
+            <div
+              style={{
+                padding: '0.75rem 0.9rem',
+                borderRadius: '8px',
+                border: '1px solid rgba(248, 113, 113, 0.4)',
+                background: 'rgba(239, 68, 68, 0.1)',
+                color: '#FCA5A5',
+                fontSize: '0.82rem',
+                marginBottom: '1rem',
+              }}
+            >
+              {error}
+            </div>
+          )}
+
+          {mode === 'signin' ? (
+            <form
+              onSubmit={handleSignInSubmit}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}
+            >
+              <div>
+                <label className="ph-label" htmlFor="login-email">
+                  EMAIL ADDRESS
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  className="ph-input"
+                  placeholder="name@purplehaze.co.ke"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="ph-label" htmlFor="login-password">
+                  PASSWORD
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  className="ph-input"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              <button type="submit" className="btn-gold" style={{ width: '100%' }}>
+                Sign In to Portal
+              </button>
