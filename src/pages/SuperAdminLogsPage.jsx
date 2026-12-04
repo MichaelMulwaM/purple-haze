@@ -413,3 +413,64 @@ function SuperAdminLogsPage({
                 color: 'var(--accent-gold)',
               }}
             ></div>
+
+            MONTHLY MAINTENANCE ARCHIVE ({filteredLogs.length} RECORDS)
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+              {MONTH_TABS.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  className={activeMonth === m.key ? 'btn-gold' : 'btn-ghost'}
+                  style={{ padding: '0.38rem 0.75rem', fontSize: '0.75rem' }}
+                  onClick={() => setActiveMonth(m.key)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="ph-filter-grid-4">
+            <input
+              type="text"
+              className="ph-input"
+              placeholder="Search all records by keyword, unit, or ID..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <select
+              className="ph-input"
+              value={zoneFilter}
+              onChange={(e) => setZoneFilter(e.target.value)}
+            >
+              <option value="All">All Zones</option>
+              <option value="Apartment / Unit (Private)">Apartment / Unit</option>
+              <option value="Common Areas">Common Areas</option>
+              <option value="Parking & Generator">Parking & Generator</option>
+              <option value="Gym & Pool">Gym & Pool</option>
+            </select>
+            <select
+              className="ph-input"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="All">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Needs Follow-Up">Needs Follow-Up</option>
+              <option value="Solved">Solved</option>
+            </select>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => {
+                setSearch('');
+                setZoneFilter('All');
+                setStatusFilter('All');
+              }}
+            >
+              Reset Filters
+            </button>
+          </div>
