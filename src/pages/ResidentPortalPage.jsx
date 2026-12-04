@@ -831,4 +831,50 @@ function ResidentPortalPage({
                   No requests match the selected status filter.
                 </div>
               ) : (
+                filteredTickets.map((t) => {
+                  const isFollowUpOpen = openFollowUpId === t.id;
+                  return (
+                    <div
+                      key={t.id}
+                      className="ph-card"
+                      onClick={() => setSelectedTicketId(t.id)}
+                      style={{ padding: '1.35rem', cursor: 'pointer' }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'flex-start',
+                          flexWrap: 'wrap',
+                          gap: '0.75rem',
+                          marginBottom: '0.55rem',
+                        }}
+                      >
+                        <div>
+                          <span
+                            style={{
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              color: 'var(--accent-gold)',
+                              marginRight: '0.6rem',
+                            }}
+                          >
+                            {t.id}
+                          </span>
+                          <strong style={{ fontSize: '1.03rem' }}>
+                            {t.title}
+                          </strong>
+                          {t.photoName && (
+                            <span
+                              style={{
+                                marginLeft: '0.55rem',
+                                fontSize: '0.74rem',
+                                fontWeight: 600,
+                                color: 'var(--accent-gold)',
+                              }}
+                            >
+                              [Photo attached]
+                            </span>
+                          )}
+
 
