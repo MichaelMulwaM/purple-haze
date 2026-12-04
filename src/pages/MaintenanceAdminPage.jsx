@@ -375,3 +375,95 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
                   marginBottom: '0.9rem',
                 }}
               ></div>
+
+              <div>
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>
+                    UPDATE TICKET STATUS & NOTES
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    Changes update the queue and resident ticket view immediately.
+                  </div>
+                </div>
+                <span
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.07em',
+                    padding: '0.25rem 0.6rem',
+                    borderRadius: '6px',
+                    background: 'rgba(212, 175, 55, 0.14)',
+                    color: 'var(--accent-gold)',
+                  }}
+                >
+                  INTERNAL DESK
+                </span>
+              </div>
+
+              <form
+                onSubmit={handleSaveUpdate}
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
+              >
+                <div>
+                  <label className="ph-label" htmlFor="dossier-status">
+                    UPDATE STATUS
+                  </label>
+                  <select
+                    id="dossier-status"
+                    className="ph-input"
+                    value={statusDraft}
+                    onChange={(e) => setStatusDraft(e.target.value)}
+                  >
+                    {STATUS_OPTIONS.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="ph-label" htmlFor="dossier-note">
+                    MAINTENANCE NOTE & RESOLUTION DISPATCH
+                  </label>
+                  <textarea
+                    id="dossier-note"
+                    rows={3}
+                    className="ph-input"
+                    placeholder="Technician scheduled, parts ordered, or resolution summary..."
+                    value={noteDraft}
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                  />
+                </div>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: '0.65rem',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => setSelectedId(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn-gold">
+                    ✓ Save Update
+                  </button>
+                </div>
+
+                {savedNotice && (
+                  <div style={{ fontSize: '0.82rem', color: '#34D399' }}>
+                    {savedNotice}
+                  </div>
+                )}
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
