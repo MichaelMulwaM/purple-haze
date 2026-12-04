@@ -166,3 +166,114 @@ function SuperAdminOverviewPage({
             </div>
           </div>
         </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+            gap: '1.25rem',
+            marginBottom: '1.5rem',
+          }}
+        >
+          <div className="ph-card" style={{ padding: '1.4rem' }}>
+            <h2 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}>
+              Issues by Property Zone
+            </h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {ZONES_LIST.map((z) => {
+                const count = monthTickets.filter((t) => t.zone === z).length;
+                const pct =
+                  monthTickets.length > 0
+                    ? Math.round((count / monthTickets.length) * 100)
+                    : 0;
+                return (
+                  <div key={z}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '0.84rem',
+                        marginBottom: '0.3rem',
+                      }}
+                    >
+                      <span>{z}</span>
+                      <strong>
+                        {count} ({pct}%)
+                      </strong>
+                    </div>
+                    <div
+                      style={{
+                        height: '7px',
+                        borderRadius: '999px',
+                        background: 'var(--bg-canvas)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${pct}%`,
+                          height: '100%',
+                          background: 'var(--accent-gold)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.4rem' }}>
+            <h2 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}>
+              Open High & Emergency Queue
+            </h2>
+            {urgentTickets.length === 0 ? (
+              <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: 0 }}>
+                No high or emergency open tickets in this reporting period.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {urgentTickets.map((t) => (
+                  <div
+                    key={t.id}
+                    style={{
+                      padding: '0.8rem 0.9rem',
+                      borderRadius: '10px',
+                      border: '1px solid var(--border-subtle)',
+                      background: 'var(--bg-canvas)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem',
+                        marginBottom: '0.3rem',
+                      }}
+                    >
+                      <strong style={{ fontSize: '0.9rem' }}>
+                        {t.id} • {t.title}
+                      </strong>
+                      <UrgencyBadge urgency={t.urgency} />
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '0.8rem',
+                        color: 'var(--text-secondary)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '0.4rem',
+                      }}
+                    >
+                      <span>
+                        {t.zone} ({t.unit}) • {t.contactPhone}
+                      </span>
+                      <StatusBadge status={t.status} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
