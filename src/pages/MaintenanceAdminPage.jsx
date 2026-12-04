@@ -61,7 +61,7 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
     ? tickets.find((t) => t.id === selectedId) || null
     : null;
 
-    useEffect(() => {
+  useEffect(() => {
     if (selectedTicket) {
       setStatusDraft(selectedTicket.status);
       setNoteDraft(selectedTicket.caretakerNote || '');
@@ -206,9 +206,8 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
                 border: '1px solid var(--border-subtle)',
                 marginBottom: '1.35rem',
               }}
-            ></div>
-
-            <div>
+            >
+              <div>
                 <div className="ph-label">DATE SUBMITTED</div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
                   {selectedTicket.createdAt}
@@ -250,9 +249,8 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
                   gap: '0.4rem',
                   marginBottom: '0.5rem',
                 }}
-              ></div>
-
-              <span className="ph-label" style={{ margin: 0 }}>
+              >
+                <span className="ph-label" style={{ margin: 0 }}>
                   ATTACHED PHOTO
                 </span>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
@@ -374,9 +372,8 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
                   gap: '0.5rem',
                   marginBottom: '0.9rem',
                 }}
-              ></div>
-
-              <div>
+              >
+                <div>
                   <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>
                     UPDATE TICKET STATUS & NOTES
                   </div>
@@ -797,3 +794,50 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
             </div>
           )}
         </div>
+
+        {/* Queue Content */}
+        {viewMode === 'recent8' ? (
+          <div className="ph-card" style={{ padding: '1.25rem' }}>
+            {renderTicketRows(displayedTickets)}
+          </div>
+        ) : Object.keys(groupedByMonth).length === 0 ? (
+          <div className="ph-card" style={{ padding: '1.5rem', color: 'var(--text-secondary)' }}>
+            No tickets found for the selected month/filters.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {Object.entries(groupedByMonth).map(([monthKey, monthTickets]) => (
+              <div key={monthKey} className="ph-card" style={{ padding: '1.25rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '0.5rem',
+                    marginBottom: '0.85rem',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.07em',
+                      color: 'var(--accent-gold)',
+                    }}
+                  >
+                    ● {getMonthLabel(monthKey).toUpperCase()} ({monthTickets.length}{' '}
+                    {monthTickets.length === 1 ? 'RECORD' : 'RECORDS'})
+                  </span>
+                </div>
+                {renderTicketRows(monthTickets)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default MaintenanceAdminPage;
