@@ -9,3 +9,20 @@ import MaintenanceAdminPage from './pages/MaintenanceAdminPage';
 import SuperAdminLogsPage from './pages/SuperAdminLogsPage';
 import { MOCK_TICKETS } from './data/mockTickets';
 import './styles/theme.css';
+
+export function App() {
+  const [currentView, setCurrentView] = useState('landing');
+  const [tickets, setTickets] = useState(MOCK_TICKETS);
+  const [accounts, setAccounts] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+
+  const routeByRole = (user) => {
+    setCurrentUser(user);
+    if (user.role === 'super_admin') {
+      setCurrentView('super_logs');
+    } else if (user.role === 'admin') {
+      setCurrentView('admin');
+    } else {
+      setCurrentView('resident');
+    }
+  };
