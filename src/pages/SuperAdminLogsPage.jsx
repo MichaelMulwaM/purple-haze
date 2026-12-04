@@ -92,3 +92,150 @@ function SuperAdminLogsPage({
     link.click();
     document.body.removeChild(link);
   };
+
+  if (inspectedTicket) {
+    return (
+      <section style={{ padding: '1.75rem 0 3.25rem' }}>
+        <div className="ph-container" style={{ maxWidth: '880px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              paddingBottom: '0.9rem',
+              marginBottom: '1.25rem',
+              borderBottom: '1px solid var(--border-subtle)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setInspectedTicket(null);
+                setShowFullPhoto(false);
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                color: 'var(--accent-gold)',
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+              }}
+            >
+              ← Back to Maintenance Logs
+            </button>
+
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.09em',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              ● TICKET #{inspectedTicket.id}
+            </span>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.65rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                marginBottom: '0.6rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
+                  {inspectedTicket.id}
+                </span>
+                <UrgencyBadge urgency={inspectedTicket.urgency} />
+              </div>
+              <StatusBadge status={inspectedTicket.status} />
+            </div>
+
+            <h1 style={{ margin: '0 0 1rem', fontSize: 'clamp(1.35rem, 3vw, 1.7rem)', fontWeight: 700 }}>
+              {inspectedTicket.title}
+            </h1>
+
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '1.2rem' }}>
+              {inspectedTicket.zone} • {inspectedTicket.unit} • Phone:{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>
+                {inspectedTicket.contactPhone || 'Not provided'}
+              </strong>
+            </div>
+
+            {inspectedTicket.photoUrl && (
+              <div style={{ marginBottom: '1.3rem' }}>
+                <div className="ph-label">ATTACHED PHOTO ({inspectedTicket.photoName})</div>
+                <div
+                  style={{
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    border: '1px solid var(--border-subtle)',
+                    background: 'var(--bg-canvas)',
+                  }}
+                >
+                  <img
+                    src={inspectedTicket.photoUrl}
+                    alt={inspectedTicket.title}
+                    style={{
+                      width: '100%',
+                      maxHeight: showFullPhoto ? 'none' : '300px',
+                      objectFit: 'cover',
+                      display: 'block',
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '0.65rem 0.9rem',
+                      background: 'rgba(9, 11, 16, 0.85)',
+                    }}
+                  >
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                      {inspectedTicket.photoName}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-gold"
+                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.74rem' }}
+                      onClick={() => setShowFullPhoto((prev) => !prev)}
+                    >
+                      {showFullPhoto ? 'Collapse Photo' : 'View Full Photo'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div
+              style={{
+                padding: '0.95rem 1.1rem',
+                borderRadius: '10px',
+                background: 'var(--bg-canvas)',
+                border: '1px solid var(--border-subtle)',
+                fontSize: '0.9rem',
+                lineHeight: 1.6,
+                marginBottom: '1rem',
+              }}
+            >
+              {inspectedTicket.description}
+            </div>
+
+            <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+              Caretaker Note: {inspectedTicket.caretakerNote || 'None'}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
