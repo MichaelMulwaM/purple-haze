@@ -49,3 +49,36 @@ export function App() {
     };
     setTickets((prev) => [newTicket, ...prev]);
   };
+
+  const handleCreateTicket = (newTicket) => {
+    setTickets((prev) => [newTicket, ...prev]);
+  };
+
+  const handleAddFollowUp = (ticketId, note, author) => {
+    setTickets((prev) =>
+      prev.map((t) =>
+        t.id === ticketId
+          ? {
+              ...t,
+              status: 'Needs Follow-Up',
+              followUps: [...(t.followUps || []), { author, note }],
+            }
+          : t
+      )
+    );
+  };
+
+  const handleUpdateTicket = (ticketId, updates) => {
+    setTickets((prev) =>
+      prev.map((t) => (t.id === ticketId ? { ...t, ...updates } : t))
+    );
+  };
+
+  const handleRegisterResident = (newResident) => {
+    setAccounts((prev) => [...prev, newResident]);
+    routeByRole(newResident);
+  };
+
+  const handleCreateAdminAccount = (newStaff) => {
+    setAccounts((prev) => [...prev, newStaff]);
+  };
