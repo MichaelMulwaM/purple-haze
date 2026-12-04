@@ -223,7 +223,7 @@ function SignInPage({
               </button>
             </form>
           ) : (
-                        <form
+            <form
               onSubmit={handleSignUpSubmit}
               style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
             >
@@ -334,7 +334,7 @@ function SignInPage({
               </div>
 
               <button type="submit" className="btn-gold" style={{ width: '100%' }}>
-                Register Resident Account
+                Create Resident Account
               </button>
             </form>
           )}
