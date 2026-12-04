@@ -111,3 +111,13 @@ export function App() {
         return;
       }
     }
+
+    if (targetId === 'contact-footer') {
+      const footerEl = document.getElementById('contact-footer');
+      if (footerEl) {
+        footerEl.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+    }
+    setCurrentView(targetId);
+  };
