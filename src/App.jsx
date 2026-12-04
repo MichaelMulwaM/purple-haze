@@ -137,3 +137,47 @@ export function App() {
               setCurrentView(currentView === 'signin' ? 'landing' : 'signin'),
           }}
         />
+
+        <main style={{ flex: 1 }}>
+          {currentView === 'landing' && (
+            <LandingPage
+              onNavigateToPortal={() => setCurrentView('signin')}
+              onSubmitVisitorReport={handleVisitorReport}
+            />
+          )}
+
+          {currentView === 'signin' && (
+            <SignInPage
+              accounts={accounts}
+              onLoginSuccess={routeByRole}
+              onRegisterResident={handleRegisterResident}
+              onBackToLanding={() => setCurrentView('landing')}
+            />
+          )}
+
+          {currentView === 'resident' && (
+            <ResidentPortalPage
+              currentUser={currentUser}
+              tickets={tickets}
+              onCreateTicket={handleCreateTicket}
+              onAddFollowUp={handleAddFollowUp}
+            />
+          )}
+
+          {currentView === 'admin' && (
+            <MaintenanceAdminPage
+              tickets={tickets}
+              onUpdateTicket={handleUpdateTicket}
+              onOpenMonthlyLogs={() => setCurrentView('super_logs')}
+            />
+          )}
+
+          {currentView === 'super_logs' && (
+            <SuperAdminLogsPage
+              tickets={tickets}
+              accounts={accounts}
+              onCreateAdminAccount={handleCreateAdminAccount}
+              onBackToOverview={() => setCurrentView('admin')}
+            />
+          )}
+        </main>
