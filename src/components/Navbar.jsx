@@ -1,14 +1,24 @@
 import React from 'react';
 import { useTheme } from '../context/ThemeContext';
 
+const ROLE_LABELS = {
+  resident: 'Resident',
+  admin: 'Caretaker',
+  super_admin: 'Super Admin',
+};
+
 function Navbar({
   currentView,
   onNavigate,
   navItems = [],
   portalTag = 'KILELESHWA • NAIROBI',
   rightAction = null,
+  currentUser = null,
 }) {
   const { theme, toggleTheme } = useTheme();
+  const roleLabel = currentUser
+    ? ROLE_LABELS[currentUser.role] || currentUser.role
+    : '';
 
   return (
     <header className="ph-navbar">
@@ -69,7 +79,37 @@ function Navbar({
           })}
         </nav>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          {currentUser && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.35rem 0.7rem',
+                borderRadius: '999px',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                background: 'var(--bg-canvas)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <span
+                style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '50%',
+                  background: '#34D399',
+                }}
+              />
+              <span>{currentUser.name || currentUser.email}</span>
+              <span style={{ color: 'var(--accent-gold)', fontSize: '0.72rem' }}>
+                • {roleLabel}
+              </span>
+            </span>
+          )}
+
           {rightAction && (
             <button
               type="button"
