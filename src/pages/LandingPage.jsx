@@ -408,6 +408,63 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                   />
                 </div>
 
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                    gap: '0.75rem',
+                  }}
+                >
+                  <div>
+                    <label className="ph-label" htmlFor="vis-phone">
+                      YOUR NAME / PHONE (OPTIONAL)
+                    </label>
+                    <input
+                      id="vis-phone"
+                      type="text"
+                      className="ph-input"
+                      placeholder="Optional for follow-up"
+                      value={contactPhone}
+                      onChange={(e) => setContactPhone(e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="ph-label" htmlFor="vis-photo">
+                      ATTACH PHOTO (OPTIONAL)
+                    </label>
+                    <label
+                      htmlFor="vis-photo"
+                      className="ph-input"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        fontSize: '0.82rem',
+                        fontWeight: 500,
+                        color: photoName
+                          ? 'var(--accent-gold)'
+                          : 'var(--text-secondary)',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {photoName ? `✓ ${photoName}` : '+ Add Photo'}
+                    </label>
+                    <input
+                      id="vis-photo"
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={handleVisitorPhotoChange}
+                    />
+                  </div>
+                </div>
+
+                
+
 
               <div
                 style={{
