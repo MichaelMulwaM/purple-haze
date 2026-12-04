@@ -876,5 +876,74 @@ function ResidentPortalPage({
                               [Photo attached]
                             </span>
                           )}
+                          <div
+                            style={{
+                              fontSize: '0.8rem',
+                              color: 'var(--text-secondary)',
+                              marginTop: '0.2rem',
+                            }}
+                          >
+                            {t.zone} • {t.unit} • Logged {t.createdAt}
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: '0.45rem',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <UrgencyBadge urgency={t.urgency} />
+                          <StatusBadge status={t.status} />
+                        </div>
+                      </div>
+
+                      <p
+                        style={{
+                          margin: '0 0 0.75rem',
+                          fontSize: '0.88rem',
+                          color: 'var(--text-secondary)',
+                          lineHeight: 1.55,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {t.description}
+                      </p>
+
+                      {t.caretakerNote && (
+                        <div
+                          style={{
+                            padding: '0.65rem 0.85rem',
+                            borderRadius: '8px',
+                            background: 'var(--bg-canvas)',
+                            border: '1px solid var(--border-subtle)',
+                            fontSize: '0.82rem',
+                            color: 'var(--text-secondary)',
+                            marginBottom: '0.75rem',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          <strong style={{ color: 'var(--text-primary)' }}>
+                            Caretaker Note:
+                          </strong>{' '}
+                          {t.caretakerNote}
+                        </div>
+                      )}
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: '0.5rem',
+                          flexWrap: 'wrap',
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                      ></div>
+
 
 
