@@ -463,74 +463,24 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                   </div>
                 </div>
 
-                
-
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                  gap: "0.75rem",
-                }}
-              >
-                <div>
-                  <label className="ph-label" htmlFor="visitor-contact">
-                    PHONE NUMBER (OPTIONAL)
-                  </label>
-                  <input
-                    id="visitor-contact"
-                    type="tel"
-                    className="ph-input"
-                    placeholder="+254 7XX XXX XXX"
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                  />
-                </div>
-
-                <div>
-                  <label className="ph-label" htmlFor="visitor-photo">
-                    ATTACH PHOTO (OPTIONAL)
-                  </label>
-                  <input
-                    id="visitor-photo"
-                    type="file"
-                    accept="image/*"
-                    className="ph-input"
-                    style={{ padding: "0.45rem 0.65rem", fontSize: "0.8rem" }}
-                    onChange={handlePhotoChange}
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="btn-gold"
-                style={{ width: "100%" }}
-              >
-                Submit Visitor Report
-              </button>
-
-              {submittedTicket && (
-                <div
+                <button
+                  type="submit"
+                  className="btn-gold"
                   style={{
-                    padding: "0.75rem 0.95rem",
-                    borderRadius: "8px",
-                    border: "1px solid rgba(52, 211, 153, 0.35)",
-                    background: "rgba(16, 185, 129, 0.1)",
-                    fontSize: "0.83rem",
-                    color: "var(--text-primary)",
+                    width: '100%',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.07em',
+                    fontSize: '0.8rem',
+                    padding: '0.75rem 1.15rem',
                   }}
                 >
-                  <strong>Report logged for {submittedTicket.zone}:</strong>{" "}
-                  {submittedTicket.title}. Sent to the Caretaker Active Queue.
-                </div>
-              )}
-            </form>
+                  SUBMIT VISITOR REPORT
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </section>
     </div>
   );
 }
-
-export default LandingPage;
