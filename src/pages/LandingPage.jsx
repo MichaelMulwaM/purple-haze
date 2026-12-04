@@ -335,6 +335,79 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
               )}
             </div>
 
+            {/* Right Column Form */}
+            <div
+              style={{
+                padding: '1.35rem',
+                borderRadius: '12px',
+                background: 'var(--bg-canvas)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            >
+              <form
+                onSubmit={handleSubmit}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '1rem',
+                }}
+              >
+                <div>
+                  <label className="ph-label">SHARED ZONE</label>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '0.5rem',
+                    }}
+                  >
+                    {VISITOR_ZONES.map((z) => (
+                      <button
+                        key={z}
+                        type="button"
+                        className={zone === z ? 'btn-gold' : 'btn-ghost'}
+                        style={{
+                          padding: '0.45rem 0.85rem',
+                          fontSize: '0.8rem',
+                        }}
+                        onClick={() => setZone(z)}
+                      >
+                        {z}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="ph-label" htmlFor="vis-title">
+                    ISSUE TITLE
+                  </label>
+                  <input
+                    id="vis-title"
+                    type="text"
+                    className="ph-input"
+                    placeholder="e.g., Main lobby lift #2 not stopping on 3rd floor"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="ph-label" htmlFor="vis-desc">
+                    SHORT DESCRIPTION
+                  </label>
+                  <textarea
+                    id="vis-desc"
+                    rows={3}
+                    className="ph-input"
+                    placeholder="Briefly describe what you noticed and the floor or location..."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    required
+                  />
+                </div>
+
 
               <div
                 style={{
