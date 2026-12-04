@@ -653,3 +653,143 @@ function SuperAdminLogsPage({
                 />
               </svg>
             </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '0.45rem',
+                fontSize: '0.78rem',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <div>● Plumbing ({plumbingPct}%)</div>
+              <div>● Electrical ({electricalPct}%)</div>
+              <div>● Lifts & Gym ({liftsPct}%)</div>
+              <div>● General ({generalPct}%)</div>
+            </div>
+          </div>
+
+          <div
+            className="ph-card"
+            style={{
+              padding: '1.35rem',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '1rem' }}>SLA Response Metrics</div>
+              <div
+                style={{
+                  fontSize: '0.8rem',
+                  color: 'var(--text-secondary)',
+                  marginBottom: '1.1rem',
+                }}
+              >
+                Target resolution vs actual
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                <div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: '0.76rem',
+                      marginBottom: '0.3rem',
+                    }}
+                  >
+                    <span>URGENT REQUESTS ({'<'} 2 HRS)</span>
+                    <strong style={{ color: 'var(--accent-gold)' }}>92%</strong>
+                  </div>
+                  <div
+                    style={{
+                      height: '6px',
+                      borderRadius: '999px',
+                      background: 'var(--bg-canvas)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '92%',
+                        height: '100%',
+                        borderRadius: '999px',
+                        background: 'var(--accent-gold)',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: '0.76rem',
+                      marginBottom: '0.3rem',
+                    }}
+                  >
+                    <span>STANDARD APARTMENT ({'<'} 12 HRS)</span>
+                    <strong style={{ color: '#A78BFA' }}>88%</strong>
+                  </div>
+                  <div
+                    style={{
+                      height: '6px',
+                      borderRadius: '999px',
+                      background: 'var(--bg-canvas)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '88%',
+                        height: '100%',
+                        borderRadius: '999px',
+                        background: '#A78BFA',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: '0.76rem',
+                      marginBottom: '0.3rem',
+                    }}
+                  >
+                    <span>COMMON AMENITIES ({'<'} 24 HRS)</span>
+                    <strong>96%</strong>
+                  </div>
+                  <div
+                    style={{
+                      height: '6px',
+                      borderRadius: '999px',
+                      background: 'var(--bg-canvas)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '96%',
+                        height: '100%',
+                        borderRadius: '999px',
+                        background: '#94A3B8',
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                marginTop: '1rem',
+                paddingTop: '0.75rem',
+                borderTop: '1px solid var(--border-subtle)',
+                fontSize: '0.76rem',
+                color: 'var(--text-secondary)',
+              }}
+            ></div>
