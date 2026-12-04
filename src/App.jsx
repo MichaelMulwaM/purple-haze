@@ -35,6 +35,17 @@ function getCurrentMonthKey() {
   return `${year}-${month}`;
 }
 
+function getDefaultViewForRole(role) {
+  if (role === 'super_admin') return 'super_overview';
+  if (role === 'admin') return 'admin';
+  if (role === 'resident') return 'resident';
+  return 'landing';
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 export function App() {
   const [currentView, setCurrentView] = useState('landing');
   const [tickets, setTickets] = useState([]);
@@ -43,13 +54,8 @@ export function App() {
 
   const routeByRole = (user) => {
     setCurrentUser(user);
-    if (user.role === 'super_admin') {
-      setCurrentView('super_overview');
-    } else if (user.role === 'admin') {
-      setCurrentView('admin');
-    } else {
-      setCurrentView('resident');
-    }
+    setCurrentView(getDefaultViewForRole(user?.role));
+    scrollToTop();
   };
 
   // Keep user session & Firestore profile synced across refreshes
@@ -70,6 +76,11 @@ export function App() {
             return;
           }
           setCurrentUser(profile);
+          setCurrentView((prev) =>
+            prev === 'landing' || prev === 'signin'
+              ? getDefaultViewForRole(profile.role)
+              : prev
+          );
         }
       } catch (err) {
         console.error('Failed to load user profile:', err);
@@ -128,6 +139,7 @@ export function App() {
       await signOut(auth);
       setCurrentUser(null);
       setCurrentView('landing');
+      scrollToTop();
     } catch (err) {
       console.error('Sign out failed:', err);
     }
@@ -268,22 +280,38 @@ export function App() {
     }
   };
 
-  // Retaining temporary portal switcher links for testing until next week
-  const navItems =
-    currentView === 'landing'
-      ? [
-          { id: 'landing', label: 'Overview' },
-          { id: 'how-it-works', label: 'How It Works' },
-          { id: 'visitor-report', label: 'Report as Visitor' },
-          { id: 'contact-footer', label: 'Contact' },
-        ]
-      : [
-          { id: 'landing', label: 'Overview' },
-          { id: 'resident', label: 'Resident Portal' },
-          { id: 'admin', label: 'Maintenance Admin' },
-          { id: 'super_overview', label: 'Super Admin' },
-          { id: 'super_logs', label: 'Maintenance Logs' },
-        ];
+  // Role-locked navigation (signed-in users stay inside their active portal)
+  let navItems = [];
+  if (!currentUser) {
+    navItems =
+      currentView === 'landing'
+        ? [
+            { id: 'landing', label: 'Overview' },
+            { id: 'how-it-works', label: 'How It Works' },
+            { id: 'visitor-report', label: 'Report as Visitor' },
+            { id: 'contact-footer', label: 'Contact' },
+          ]
+        : [
+            { id: 'landing', label: 'Overview' },
+            { id: 'contact-footer', label: 'Contact' },
+          ];
+  } else if (currentUser.role === 'super_admin') {
+    navItems = [
+      { id: 'super_overview', label: 'Executive Overview' },
+      { id: 'super_logs', label: 'Maintenance Logs' },
+      { id: 'contact-footer', label: 'Contact' },
+    ];
+  } else if (currentUser.role === 'admin') {
+    navItems = [
+      { id: 'admin', label: 'Maintenance Queue' },
+      { id: 'contact-footer', label: 'Contact' },
+    ];
+  } else {
+    navItems = [
+      { id: 'resident', label: 'My Tickets' },
+      { id: 'contact-footer', label: 'Contact' },
+    ];
+  }
 
   const handleNavClick = (targetId) => {
     if (
@@ -306,6 +334,16 @@ export function App() {
       }
     }
     setCurrentView(targetId);
+    scrollToTop();
+  };
+
+  const handleBrandClick = () => {
+    if (currentUser) {
+      setCurrentView(getDefaultViewForRole(currentUser.role));
+    } else {
+      setCurrentView('landing');
+    }
+    scrollToTop();
   };
 
   const rightAction = currentUser
@@ -317,8 +355,10 @@ export function App() {
     : {
         label: currentView === 'signin' ? 'Overview' : 'Portal Sign In',
         variant: currentView === 'signin' ? 'ghost' : 'gold',
-        onClick: () =>
-          setCurrentView(currentView === 'signin' ? 'landing' : 'signin'),
+        onClick: () => {
+          setCurrentView(currentView === 'signin' ? 'landing' : 'signin');
+          scrollToTop();
+        },
       };
 
   return (
@@ -327,6 +367,7 @@ export function App() {
         <Navbar
           currentView={currentView}
           onNavigate={handleNavClick}
+          onBrandClick={handleBrandClick}
           navItems={navItems}
           portalTag="KILELESHWA • NAIROBI"
           rightAction={rightAction}
@@ -336,7 +377,15 @@ export function App() {
         <main style={{ flex: 1 }}>
           {currentView === 'landing' && (
             <LandingPage
-              onNavigateToPortal={() => setCurrentView('signin')}
+              currentUser={currentUser}
+              onGoToDashboard={() => {
+                setCurrentView(getDefaultViewForRole(currentUser?.role));
+                scrollToTop();
+              }}
+              onNavigateToPortal={() => {
+                setCurrentView('signin');
+                scrollToTop();
+              }}
               onSubmitVisitorReport={handleVisitorReport}
             />
           )}
@@ -345,7 +394,10 @@ export function App() {
             <SignInPage
               onLoginSuccess={routeByRole}
               onRegisterResident={handleRegisterResident}
-              onBackToLanding={() => setCurrentView('landing')}
+              onBackToLanding={() => {
+                setCurrentView('landing');
+                scrollToTop();
+              }}
             />
           )}
 
@@ -363,7 +415,10 @@ export function App() {
               currentUser={currentUser}
               tickets={tickets}
               onUpdateTicket={handleUpdateTicket}
-              onOpenMonthlyLogs={() => setCurrentView('super_logs')}
+              onOpenMonthlyLogs={() => {
+                setCurrentView('super_logs');
+                scrollToTop();
+              }}
             />
           )}
 
@@ -373,7 +428,10 @@ export function App() {
               accounts={accounts}
               onCreateAdminAccount={handleCreateAdminAccount}
               onToggleAccountStatus={handleToggleAccountStatus}
-              onOpenLogs={() => setCurrentView('super_logs')}
+              onOpenLogs={() => {
+                setCurrentView('super_logs');
+                scrollToTop();
+              }}
             />
           )}
 
@@ -382,7 +440,10 @@ export function App() {
               tickets={tickets}
               accounts={accounts}
               onCreateAdminAccount={handleCreateAdminAccount}
-              onBackToOverview={() => setCurrentView('super_overview')}
+              onBackToOverview={() => {
+                setCurrentView('super_overview');
+                scrollToTop();
+              }}
             />
           )}
         </main>
