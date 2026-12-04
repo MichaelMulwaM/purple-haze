@@ -945,5 +945,33 @@ function ResidentPortalPage({
                         onClick={(e) => e.stopPropagation()}
                       ></div>
 
+                      <button
+                          type="button"
+                          className="btn-ghost"
+                          style={{
+                            padding: '0.42rem 0.8rem',
+                            fontSize: '0.78rem',
+                          }}
+                          onClick={() => setSelectedTicketId(t.id)}
+                        >
+                          Open Ticket Details
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          style={{
+                            padding: '0.42rem 0.8rem',
+                            fontSize: '0.78rem',
+                          }}
+                          onClick={() =>
+                            setOpenFollowUpId(isFollowUpOpen ? null : t.id)
+                          }
+                        >
+                          {isFollowUpOpen
+                            ? 'Close Follow-Up'
+                            : 'Reopen / Add Follow-Up Note'}
+                        </button>
+                      </div>
+
 
 
