@@ -587,3 +587,51 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
       </table>
     </div>
   );
+
+  return (
+    <section style={{ padding: '1.75rem 0 3rem' }}>
+      <div className="ph-container">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '1rem',
+            marginBottom: '1.4rem',
+          }}
+        >
+          <div>
+            <span className="ph-eyebrow" style={{ marginBottom: '0.3rem' }}>
+              FACILITY & UNIT MANAGEMENT • KILELESHWA
+            </span>
+            <h1
+              style={{
+                margin: 0,
+                fontSize: 'clamp(1.4rem, 3vw, 1.75rem)',
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              Maintenance Admin Console
+            </h1>
+            <p
+              style={{
+                margin: '0.25rem 0 0',
+                fontSize: '0.88rem',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              Manage recent repairs, browse all tickets grouped by month, and inspect full ticket details.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="btn-ghost"
+            style={{ padding: '0.55rem 1rem', fontSize: '0.84rem' }}
+            onClick={onOpenMonthlyLogs}
+          >
+            Monthly Archive & Logs →
+          </button>
+        </div>
