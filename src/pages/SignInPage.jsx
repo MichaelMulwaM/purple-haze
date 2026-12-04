@@ -12,7 +12,6 @@ function SignInPage({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // Resident Sign-Up fields (Role is strictly locked to 'resident')
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [unit, setUnit] = useState('');
@@ -29,17 +28,17 @@ function SignInPage({
 
     if (!matched) {
       setError(
-        'No account found with that email. Use one of the quick demo logins below or register as a resident.'
+        'No account found with that email. Switch to "Resident Sign Up" to create a resident account, or have the Super Admin create an Admin account.'
       );
       return;
     }
 
     if (matched.status === 'suspended') {
-      setError('This staff account has been suspended by Property Management.');
+      setError('This account is currently suspended.');
       return;
     }
 
-    onLoginSuccess(matched);
+    onLoginSuccess && onLoginSuccess(matched);
   };
 
   const handleSignUpSubmit = (e) => {
