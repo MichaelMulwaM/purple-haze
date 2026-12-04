@@ -26,3 +26,26 @@ export function App() {
       setCurrentView('resident');
     }
   };
+
+  const handleVisitorReport = (visitorPayload) => {
+    const newTicket = {
+      id: `TKT-${Math.floor(4900 + Math.random() * 900)}`,
+      title: visitorPayload.title,
+      description: visitorPayload.description,
+      zone: visitorPayload.zone,
+      unit: 'Shared Area',
+      urgency: 'Medium',
+      status: 'Pending',
+      source: 'Visitor',
+      submittedBy: 'Anonymous Visitor',
+      submittedByEmail: null,
+      contactPhone: visitorPayload.contactPhone,
+      photoName: visitorPayload.photoName || null,
+      photoUrl: visitorPayload.photoUrl || null,
+      createdAt: 'Just now',
+      monthKey: '2026-12',
+      caretakerNote: 'Submitted by visitor—pending caretaker verification.',
+      followUps: [],
+    };
+    setTickets((prev) => [newTicket, ...prev]);
+  };
