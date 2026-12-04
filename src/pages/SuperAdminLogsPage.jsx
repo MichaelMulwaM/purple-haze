@@ -29,10 +29,11 @@ function SuperAdminLogsPage({
   const [adminMessage, setAdminMessage] = useState('');
 
   const monthFiltered = tickets.filter((t) => {
+    const ticketMonth = t.monthKey || '2026-12';
     if (activeMonth === 'older') {
-      return t.monthKey && !['2026-12', '2026-11', '2026-10'].includes(t.monthKey);
+      return !['2026-12', '2026-11', '2026-10'].includes(ticketMonth);
     }
-    return t.monthKey === activeMonth || !t.monthKey;
+    return ticketMonth === activeMonth;
   });
 
   const filteredLogs = monthFiltered.filter((t) => {
