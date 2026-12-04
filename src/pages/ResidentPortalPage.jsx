@@ -114,7 +114,7 @@ function ResidentPortalPage({
     setOpenFollowUpId(null);
   };
 
-    // Opened Single Ticket View (shows full-size image only here)
+  // Opened Single Ticket View (shows full-size image only here)
   if (selectedTicket && activeTab === 'requests') {
     return (
       <section style={{ padding: '2rem 0 3rem' }}>
@@ -614,7 +614,7 @@ function ResidentPortalPage({
     );
   }
 
-  {createdBanner && (
+        {createdBanner && (
           <div
             style={{
               padding: '0.85rem 1rem',
@@ -787,7 +787,7 @@ function ResidentPortalPage({
             </form>
           </div>
         ) : (
-            <div>
+          <div>
             <div
               style={{
                 display: 'flex',
@@ -943,9 +943,8 @@ function ResidentPortalPage({
                           flexWrap: 'wrap',
                         }}
                         onClick={(e) => e.stopPropagation()}
-                      ></div>
-
-                      <button
+                      >
+                        <button
                           type="button"
                           className="btn-ghost"
                           style={{
@@ -1022,6 +1021,4 @@ function ResidentPortalPage({
   );
 }
 
-
-
-
+export default ResidentPortalPage;
