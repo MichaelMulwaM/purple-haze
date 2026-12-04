@@ -2,7 +2,12 @@ import React, { useState } from 'react';
 
 const BUILDING_INVITE_CODE = 'PH-KILELESHWA-2026';
 
-function SignInPage({ accounts = [], onLoginSuccess, onRegisterResident, onBackToLanding }) {
+function SignInPage({
+  accounts = [],
+  onLoginSuccess,
+  onRegisterResident,
+  onBackToLanding,
+}) {
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
