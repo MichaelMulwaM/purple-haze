@@ -700,3 +700,38 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
             </div>
           </div>
         </div>
+
+        {/* Mode Tabs: 8 Recent Tickets vs All Tickets Grouped by Month */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.6rem',
+            marginBottom: '1.1rem',
+          }}
+        >
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={viewMode === 'recent8' ? 'btn-gold' : 'btn-ghost'}
+              style={{ padding: '0.5rem 1rem', fontSize: '0.82rem' }}
+              onClick={() => setViewMode('recent8')}
+            >
+              8 Recent Tickets
+            </button>
+            <button
+              type="button"
+              className={viewMode === 'byMonth' ? 'btn-gold' : 'btn-ghost'}
+              style={{ padding: '0.5rem 1rem', fontSize: '0.82rem' }}
+              onClick={() => setViewMode('byMonth')}
+            >
+              All Tickets by Month ({tickets.length})
+            </button>
+          </div>
+
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+            Click any ticket to open full details & attached photo
+          </span>
+        </div>
