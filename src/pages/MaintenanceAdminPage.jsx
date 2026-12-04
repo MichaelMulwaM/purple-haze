@@ -207,3 +207,47 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
                 marginBottom: '1.35rem',
               }}
             ></div>
+
+            <div>
+                <div className="ph-label">DATE SUBMITTED</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                  {selectedTicket.createdAt}
+                </div>
+              </div>
+              <div>
+                <div className="ph-label">REPORTED BY</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                  {selectedTicket.submittedBy || 'Resident'} ({selectedTicket.unit})
+                </div>
+              </div>
+              <div>
+                <div className="ph-label">PROPERTY ZONE</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                  {selectedTicket.zone}
+                </div>
+              </div>
+              <div>
+                <div className="ph-label">CONTACT PHONE</div>
+                <div
+                  style={{
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    color: 'var(--accent-gold)',
+                  }}
+                >
+                  {selectedTicket.contactPhone || 'Not provided'}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: '1.35rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '0.4rem',
+                  marginBottom: '0.5rem',
+                }}
+              ></div>
