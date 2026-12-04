@@ -82,3 +82,32 @@ export function App() {
   const handleCreateAdminAccount = (newStaff) => {
     setAccounts((prev) => [...prev, newStaff]);
   };
+
+  const navItems =
+    currentView === 'landing'
+      ? [
+          { id: 'landing', label: 'Overview' },
+          { id: 'how-it-works', label: 'How It Works' },
+          { id: 'visitor-report', label: 'Report as Visitor' },
+          { id: 'contact-footer', label: 'Contact' },
+        ]
+      : [
+          { id: 'landing', label: 'Overview' },
+          { id: 'resident', label: 'Resident Portal' },
+          { id: 'admin', label: 'Maintenance Admin' },
+          { id: 'super_logs', label: 'Maintenance Logs' },
+        ];
+
+  const handleNavClick = (targetId) => {
+    if (
+      currentView === 'landing' &&
+      (targetId === 'how-it-works' ||
+        targetId === 'visitor-report' ||
+        targetId === 'contact-footer')
+    ) {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+    }
