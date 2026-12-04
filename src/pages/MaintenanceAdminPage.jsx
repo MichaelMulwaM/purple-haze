@@ -735,3 +735,40 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
             Click any ticket to open full details & attached photo
           </span>
         </div>
+
+        {/* Filters */}
+        <div className="ph-card" style={{ padding: '1.25rem', marginBottom: '1.15rem' }}>
+          <div className="ph-filter-grid">
+            <input
+              type="text"
+              className="ph-input"
+              placeholder="Search ID, title, or unit..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+
+            <select
+              className="ph-input"
+              value={zoneFilter}
+              onChange={(e) => setZoneFilter(e.target.value)}
+            >
+              <option value="All">All Zones</option>
+              <option value="Apartment / Unit (Private)">Apartment / Unit</option>
+              <option value="Common Areas">Common Areas</option>
+              <option value="Parking & Generator">Parking & Generator</option>
+              <option value="Gym & Pool">Gym & Pool</option>
+            </select>
+
+            <select
+              className="ph-input"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="All">All Statuses</option>
+              {STATUS_OPTIONS.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+          </div>
