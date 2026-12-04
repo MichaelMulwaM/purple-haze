@@ -223,7 +223,7 @@ function SignInPage({
               </button>
             </form>
           ) : (
-            <form
+                        <form
               onSubmit={handleSignUpSubmit}
               style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
             >
@@ -235,7 +235,7 @@ function SignInPage({
                   id="reg-name"
                   type="text"
                   className="ph-input"
-                  placeholder="e.g., Wanjiku Njoroge"
+                  placeholder="Resident full name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
@@ -257,7 +257,7 @@ function SignInPage({
                     id="reg-phone"
                     type="tel"
                     className="ph-input"
-                    placeholder="+254 712 345 678"
+                    placeholder="+254 7XX XXX XXX"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     required
@@ -288,7 +288,7 @@ function SignInPage({
                   id="reg-email"
                   type="email"
                   className="ph-input"
-                  placeholder="resident@example.com"
+                  placeholder="resident@domain.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
