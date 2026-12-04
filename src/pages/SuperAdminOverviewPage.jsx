@@ -394,3 +394,99 @@ function SuperAdminOverviewPage({
               + Create Admin Account
             </button>
           </form>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table
+              style={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                fontSize: '0.85rem',
+                textAlign: 'left',
+              }}
+            >
+              <thead>
+                <tr
+                  style={{
+                    borderBottom: '1px solid var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                    fontSize: '0.75rem',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  <th style={{ padding: '0.6rem 0.5rem' }}>Name</th>
+                  <th style={{ padding: '0.6rem 0.5rem' }}>Email</th>
+                  <th style={{ padding: '0.6rem 0.5rem' }}>Phone</th>
+                  <th style={{ padding: '0.6rem 0.5rem' }}>Role</th>
+                  <th style={{ padding: '0.6rem 0.5rem' }}>Status</th>
+                  <th style={{ padding: '0.6rem 0.5rem' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {staffAccounts.map((acc) => (
+                  <tr
+                    key={acc.id}
+                    style={{ borderBottom: '1px solid var(--border-subtle)' }}
+                  >
+                    <td style={{ padding: '0.7rem 0.5rem', fontWeight: 600 }}>
+                      {acc.name}
+                    </td>
+                    <td style={{ padding: '0.7rem 0.5rem' }}>{acc.email}</td>
+                    <td style={{ padding: '0.7rem 0.5rem' }}>{acc.phone}</td>
+                    <td style={{ padding: '0.7rem 0.5rem' }}>
+                      {acc.role === 'super_admin'
+                        ? 'Super Admin'
+                        : 'Maintenance Admin'}
+                    </td>
+                    <td style={{ padding: '0.7rem 0.5rem' }}>
+                      <span
+                        style={{
+                          padding: '0.2rem 0.55rem',
+                          borderRadius: '999px',
+                          fontSize: '0.74rem',
+                          fontWeight: 600,
+                          background:
+                            acc.status === 'active'
+                              ? 'rgba(16, 185, 129, 0.14)'
+                              : 'rgba(239, 68, 68, 0.14)',
+                          color:
+                            acc.status === 'active' ? '#34D399' : '#F87171',
+                        }}
+                      >
+                        {acc.status === 'active' ? 'Active' : 'Suspended'}
+                      </span>
+                    </td>
+                    <td style={{ padding: '0.7rem 0.5rem' }}>
+                      {acc.role === 'super_admin' ? (
+                        <span
+                          style={{
+                            fontSize: '0.78rem',
+                            color: 'var(--text-secondary)',
+                          }}
+                        >
+                          Primary Owner
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          style={{ padding: '0.35rem 0.7rem', fontSize: '0.76rem' }}
+                          onClick={() =>
+                            onToggleAccountStatus && onToggleAccountStatus(acc.id)
+                          }
+                        >
+                          {acc.status === 'active' ? 'Suspend' : 'Activate'}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default SuperAdminOverviewPage;
