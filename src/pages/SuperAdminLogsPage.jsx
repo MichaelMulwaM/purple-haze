@@ -412,9 +412,8 @@ function SuperAdminLogsPage({
                 letterSpacing: '0.07em',
                 color: 'var(--accent-gold)',
               }}
-            ></div>
-
-            MONTHLY MAINTENANCE ARCHIVE ({filteredLogs.length} RECORDS)
+            >
+              MONTHLY MAINTENANCE ARCHIVE ({filteredLogs.length} RECORDS)
             </div>
 
             <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
@@ -792,4 +791,101 @@ function SuperAdminLogsPage({
                 fontSize: '0.76rem',
                 color: 'var(--text-secondary)',
               }}
-            ></div>
+            >
+              REGISTERED STAFF ACCOUNTS:{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>{staffList.length}</strong>
+            </div>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.35rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '1rem' }}>Provision Admin Account</div>
+            <div
+              style={{
+                fontSize: '0.8rem',
+                color: 'var(--text-secondary)',
+                marginBottom: '0.85rem',
+              }}
+            >
+              Create caretaker or admin accounts with phone contact
+            </div>
+
+            <form
+              onSubmit={handleCreateAdmin}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}
+            >
+              <input
+                type="text"
+                className="ph-input"
+                placeholder="Admin full name"
+                value={adminName}
+                onChange={(e) => setAdminName(e.target.value)}
+                required
+              />
+              <input
+                type="email"
+                className="ph-input"
+                placeholder="admin@purplehaze.co.ke"
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
+                required
+              />
+              <input
+                type="tel"
+                className="ph-input"
+                placeholder="+254 7XX XXX XXX"
+                value={adminPhone}
+                onChange={(e) => setAdminPhone(e.target.value)}
+                required
+              />
+              <select
+                className="ph-input"
+                value={adminRole}
+                onChange={(e) => setAdminRole(e.target.value)}
+              >
+                <option value="admin">Maintenance Admin</option>
+                <option value="super_admin">Super Admin</option>
+              </select>
+              <button type="submit" className="btn-gold">
+                Create Admin Account
+              </button>
+            </form>
+
+            {adminMessage && (
+              <div style={{ marginTop: '0.6rem', fontSize: '0.78rem', color: '#34D399' }}>
+                {adminMessage}
+              </div>
+            )}
+
+            {staffList.length > 0 && (
+              <div
+                style={{
+                  marginTop: '0.9rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.4rem',
+                }}
+              >
+                {staffList.map((stf) => (
+                  <div
+                    key={stf.id}
+                    style={{
+                      padding: '0.5rem 0.65rem',
+                      borderRadius: '8px',
+                      background: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '0.78rem',
+                    }}
+                  >
+                    <strong>{stf.name}</strong> • {stf.phone}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default SuperAdminLogsPage;
