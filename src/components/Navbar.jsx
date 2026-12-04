@@ -10,6 +10,7 @@ const ROLE_LABELS = {
 function Navbar({
   currentView,
   onNavigate,
+  onBrandClick,
   navItems = [],
   portalTag = 'KILELESHWA • NAIROBI',
   rightAction = null,
@@ -27,7 +28,7 @@ function Navbar({
         <button
           type="button"
           className="ph-brand"
-          onClick={() => onNavigate && onNavigate('landing')}
+          onClick={() => (onBrandClick ? onBrandClick() : onNavigate && onNavigate('landing'))}
           aria-label="Purple Haze Home"
         >
           <svg
