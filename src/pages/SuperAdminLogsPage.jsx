@@ -272,3 +272,63 @@ function SuperAdminLogsPage({
   const staffList = accounts.filter(
     (a) => a.role === 'admin' || a.role === 'super_admin'
   );
+
+  return (
+    <section style={{ padding: '1.75rem 0 3rem' }}>
+      <div className="ph-container">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '1rem',
+            marginBottom: '1.4rem',
+          }}
+        >
+          <div>
+            <span className="ph-eyebrow" style={{ marginBottom: '0.3rem' }}>
+              PROPERTY OWNER RECORDS • KILELESHWA, NAIROBI
+            </span>
+            <h1
+              style={{
+                margin: 0,
+                fontSize: 'clamp(1.45rem, 3vw, 1.8rem)',
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              Complete Maintenance Logs
+            </h1>
+            <p
+              style={{
+                margin: '0.25rem 0 0',
+                fontSize: '0.88rem',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              Full chronological record of all apartment and shared facility maintenance requests across Purple Haze.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+            {onBackToOverview && (
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ padding: '0.55rem 0.95rem', fontSize: '0.82rem' }}
+                onClick={onBackToOverview}
+              >
+                ← Admin Console
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-gold"
+              style={{ padding: '0.55rem 1rem', fontSize: '0.82rem' }}
+              onClick={handleExportCsv}
+            >
+              Export Monthly Log (CSV)
+            </button>
+          </div>
+        </div>
