@@ -330,6 +330,7 @@ export function App() {
           navItems={navItems}
           portalTag="KILELESHWA • NAIROBI"
           rightAction={rightAction}
+          currentUser={currentUser}
         />
 
         <main style={{ flex: 1 }}>
