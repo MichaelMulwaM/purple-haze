@@ -467,3 +467,8 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
       </section>
     );
   }
+
+  const pendingCount = tickets.filter((t) => t.status === 'Pending').length;
+  const inProgressCount = tickets.filter((t) => t.status === 'In Progress').length;
+  const followUpCount = tickets.filter((t) => t.status === 'Needs Follow-Up').length;
+  const solvedCount = tickets.filter((t) => t.status === 'Solved').length;
