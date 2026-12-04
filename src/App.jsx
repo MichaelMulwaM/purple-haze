@@ -360,6 +360,7 @@ export function App() {
 
           {currentView === 'admin' && (
             <MaintenanceAdminPage
+              currentUser={currentUser}
               tickets={tickets}
               onUpdateTicket={handleUpdateTicket}
               onOpenMonthlyLogs={() => setCurrentView('super_logs')}
