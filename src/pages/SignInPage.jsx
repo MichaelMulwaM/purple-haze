@@ -80,7 +80,7 @@ function SignInPage({
 
   return (
     <section style={{ padding: '2.5rem 0 3.25rem' }}>
-      <div className="ph-container" style={{ maxWidth: '500px' }}>
+      <div className="ph-container" style={{ maxWidth: '520px' }}>
         <button
           type="button"
           className="btn-ghost"
@@ -105,7 +105,7 @@ function SignInPage({
               marginBottom: '0.45rem',
             }}
           >
-            PURPLE HAZE • UNIFIED ACCESS PORTAL
+            PURPLE HAZE • PORTAL ACCESS
           </span>
 
           <h1
@@ -116,9 +116,7 @@ function SignInPage({
               letterSpacing: '-0.02em',
             }}
           >
-            {mode === 'signin'
-              ? 'Sign in to Purple Haze'
-              : 'Create Resident Account'}
+            {mode === 'signin' ? 'Sign in to Purple Haze' : 'Create Resident Account'}
           </h1>
           <p
             style={{
@@ -129,11 +127,10 @@ function SignInPage({
             }}
           >
             {mode === 'signin'
-              ? 'One secure sign-in for Residents, Caretaker Desk, and Property Management. Your role routes automatically.'
-              : 'Verified Purple Haze tenants only. Admin & Super Admin accounts are provisioned exclusively by Property Management.'}
+              ? 'Sign in with a registered Resident or Admin account created in the portal.'
+              : 'Register a resident account with your phone number, apartment unit, and building invite code.'}
           </p>
 
-          {/* Mode Toggle Tabs */}
           <div
             style={{
               display: 'grid',
