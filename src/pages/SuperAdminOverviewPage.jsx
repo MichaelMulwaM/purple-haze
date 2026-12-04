@@ -277,3 +277,120 @@ function SuperAdminOverviewPage({
             )}
           </div>
         </div>
+
+        <div className="ph-card" style={{ padding: '1.5rem' }}>
+          <div style={{ marginBottom: '1.1rem' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.09em',
+                color: 'var(--accent-gold)',
+                marginBottom: '0.3rem',
+              }}
+            >
+              ACCESS CONTROL • SUPER ADMIN ONLY
+            </span>
+            <h2 style={{ margin: '0 0 0.25rem', fontSize: '1.15rem', fontWeight: 700 }}>
+              Create & Manage Admin Accounts
+            </h2>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+              Provision Maintenance Admin (Caretaker) accounts with direct phone
+              contact details and manage active access—never exposed on public sign-up.
+            </p>
+          </div>
+
+          {staffFeedback && (
+            <div
+              style={{
+                padding: '0.75rem 0.95rem',
+                borderRadius: '8px',
+                border: '1px solid rgba(52, 211, 153, 0.35)',
+                background: 'rgba(16, 185, 129, 0.1)',
+                fontSize: '0.84rem',
+                marginBottom: '1rem',
+              }}
+            >
+              {staffFeedback}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleAddStaff}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gap: '0.75rem',
+              marginBottom: '1.35rem',
+              alignItems: 'end',
+            }}
+          >
+            <div>
+              <label className="ph-label" htmlFor="stf-name">
+                STAFF FULL NAME
+              </label>
+              <input
+                id="stf-name"
+                type="text"
+                className="ph-input"
+                placeholder="e.g., Joseph Kamau"
+                value={adminName}
+                onChange={(e) => setAdminName(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="ph-label" htmlFor="stf-email">
+                WORK EMAIL
+              </label>
+              <input
+                id="stf-email"
+                type="email"
+                className="ph-input"
+                placeholder="kamau@purplehaze.co.ke"
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="ph-label" htmlFor="stf-phone">
+                PHONE NUMBER
+              </label>
+              <input
+                id="stf-phone"
+                type="tel"
+                className="ph-input"
+                placeholder="+254 722 111 222"
+                value={adminPhone}
+                onChange={(e) => setAdminPhone(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="ph-label" htmlFor="stf-role">
+                ADMIN ROLE
+              </label>
+              <select
+                id="stf-role"
+                className="ph-input"
+                value={adminRole}
+                onChange={(e) => setAdminRole(e.target.value)}
+              >
+                <option value="admin">Maintenance Admin</option>
+                <option value="super_admin">Super Admin</option>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              className="btn-gold"
+              style={{ padding: '0.65rem 1rem', fontSize: '0.84rem' }}
+            >
+              + Create Admin Account
+            </button>
+          </form>
