@@ -6,6 +6,7 @@ import LandingPage from './pages/LandingPage';
 import SignInPage from './pages/SignInPage';
 import ResidentPortalPage from './pages/ResidentPortalPage';
 import MaintenanceAdminPage from './pages/MaintenanceAdminPage';
+import SuperAdminOverviewPage from './pages/SuperAdminOverviewPage';
 import SuperAdminLogsPage from './pages/SuperAdminLogsPage';
 import { MOCK_TICKETS } from './data/mockTickets';
 import './styles/theme.css';
@@ -19,7 +20,7 @@ export function App() {
   const routeByRole = (user) => {
     setCurrentUser(user);
     if (user.role === 'super_admin') {
-      setCurrentView('super_logs');
+      setCurrentView('super_overview');
     } else if (user.role === 'admin') {
       setCurrentView('admin');
     } else {
@@ -83,6 +84,16 @@ export function App() {
     setAccounts((prev) => [...prev, newStaff]);
   };
 
+  const handleToggleAccountStatus = (accountId) => {
+    setAccounts((prev) =>
+      prev.map((acc) =>
+        acc.id === accountId
+          ? { ...acc, status: acc.status === 'active' ? 'suspended' : 'active' }
+          : acc
+      )
+    );
+  };
+
   const navItems =
     currentView === 'landing'
       ? [
@@ -95,6 +106,7 @@ export function App() {
           { id: 'landing', label: 'Overview' },
           { id: 'resident', label: 'Resident Portal' },
           { id: 'admin', label: 'Maintenance Admin' },
+          { id: 'super_overview', label: 'Super Admin' },
           { id: 'super_logs', label: 'Maintenance Logs' },
         ];
 
@@ -171,12 +183,22 @@ export function App() {
             />
           )}
 
+          {currentView === 'super_overview' && (
+            <SuperAdminOverviewPage
+              tickets={tickets}
+              accounts={accounts}
+              onCreateAdminAccount={handleCreateAdminAccount}
+              onToggleAccountStatus={handleToggleAccountStatus}
+              onOpenLogs={() => setCurrentView('super_logs')}
+            />
+          )}
+
           {currentView === 'super_logs' && (
             <SuperAdminLogsPage
               tickets={tickets}
               accounts={accounts}
               onCreateAdminAccount={handleCreateAdminAccount}
-              onBackToOverview={() => setCurrentView('admin')}
+              onBackToOverview={() => setCurrentView('super_overview')}
             />
           )}
         </main>
