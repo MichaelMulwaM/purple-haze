@@ -111,7 +111,6 @@ export function App() {
         return;
       }
     }
-
     if (targetId === 'contact-footer') {
       const footerEl = document.getElementById('contact-footer');
       if (footerEl) {
@@ -187,3 +186,7 @@ export function App() {
         </div>
       </div>
     </ThemeProvider>
+  );
+}
+
+export default App;
