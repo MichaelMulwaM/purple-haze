@@ -769,3 +769,22 @@ function ResidentPortalPage({
                   onChange={handlePhotoChange}
                 />
               </div>
+
+              <div
+                style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}
+              >
+                <button type="submit" className="btn-gold">
+                  Submit Maintenance Request
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setActiveTab('requests')}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        ) : (
+
