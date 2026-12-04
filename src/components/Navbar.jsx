@@ -13,7 +13,7 @@ function Navbar({
   return (
     <header className="ph-navbar">
       <div className="ph-container ph-navbar-inner">
-        
+        {/* Logo */}
         <button
           type="button"
           className="ph-brand"
@@ -52,7 +52,7 @@ function Navbar({
           </span>
         </button>
 
-        
+        {/* Center Navigation */}
         <nav className="ph-nav-links" aria-label="Primary Navigation">
           {navItems.map((item) => {
             const isActive = currentView === item.id;
@@ -69,7 +69,6 @@ function Navbar({
           })}
         </nav>
 
-        
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           {rightAction && (
             <button
