@@ -138,6 +138,101 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
             </p>
           </div>
 
+                    <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: '1.1rem',
+            }}
+          >
+            <div className="ph-card" style={{ padding: '1.35rem' }}>
+              <div
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.09em',
+                  color: 'var(--accent-gold)',
+                  marginBottom: '0.35rem',
+                }}
+              >
+                01 • LOG REQUEST
+              </div>
+              <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.08rem' }}>
+                Pinpoint Zone & Urgency
+              </h3>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '0.86rem',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                }}
+              >
+                Residents log unit or shared facility tickets with contact
+                details and optional photos; visitors report shared-zone faults
+                in seconds.
+              </p>
+            </div>
+
+            <div className="ph-card" style={{ padding: '1.35rem' }}>
+              <div
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.09em',
+                  color: 'var(--accent-gold)',
+                  marginBottom: '0.35rem',
+                }}
+              >
+                02 • CARETAKER TRIAGE
+              </div>
+              <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.08rem' }}>
+                Assign Technicians & Notes
+              </h3>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '0.86rem',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                }}
+              >
+                Maintenance admins review incoming tickets, attach inspection
+                notes, and update live statuses from Pending to Solved.
+              </p>
+            </div>
+
+            <div className="ph-card" style={{ padding: '1.35rem' }}>
+              <div
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.09em',
+                  color: 'var(--accent-gold)',
+                  marginBottom: '0.35rem',
+                }}
+              >
+                03 • OWNER OVERSIGHT
+              </div>
+              <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.08rem' }}>
+                Monthly Logs & SLA Tracking
+              </h3>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '0.86rem',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.55,
+                }}
+              >
+                Property leadership tracks monthly maintenance archives,
+                category breakdowns, turnaround metrics, and CSV exports.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Anonymous Visitor Issue Reporting */}
       <section id="visitor-report" style={{ padding: "1.5rem 0 2.75rem" }}>
         <div className="ph-container">
