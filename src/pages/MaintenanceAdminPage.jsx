@@ -472,3 +472,118 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
   const inProgressCount = tickets.filter((t) => t.status === 'In Progress').length;
   const followUpCount = tickets.filter((t) => t.status === 'Needs Follow-Up').length;
   const solvedCount = tickets.filter((t) => t.status === 'Solved').length;
+
+  const renderTicketRows = (rows) => (
+    <div style={{ overflowX: 'auto' }}>
+      <table
+        className="ph-table"
+        style={{
+          width: '100%',
+          borderCollapse: 'collapse',
+          textAlign: 'left',
+        }}
+      >
+        <thead>
+          <tr
+            style={{
+              borderBottom: '1px solid var(--border-subtle)',
+              color: 'var(--text-secondary)',
+              fontSize: '0.72rem',
+              textTransform: 'uppercase',
+            }}
+          >
+            <th>ID</th>
+            <th>Zone / Unit</th>
+            <th>Issue Summary</th>
+            <th>Urgency</th>
+            <th>Status</th>
+            <th>Logged</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={6} style={{ padding: '1.25rem', color: 'var(--text-secondary)' }}>
+                No tickets match the current filters.
+              </td>
+            </tr>
+          ) : (
+            rows.map((t) => (
+              <tr
+                key={t.id}
+                onClick={() => setSelectedId(t.id)}
+                style={{
+                  borderBottom: '1px solid var(--border-subtle)',
+                  cursor: 'pointer',
+                }}
+              >
+                <td
+                  style={{
+                    fontWeight: 700,
+                    color: 'var(--accent-gold)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  #{t.id}
+                </td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <span
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      padding: '0.22rem 0.5rem',
+                      borderRadius: '6px',
+                      background: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-subtle)',
+                    }}
+                  >
+                    {t.unit || t.zone}
+                  </span>
+                </td>
+                <td>
+                  <div style={{ fontWeight: 600 }}>
+                    {t.title}{' '}
+                    {(t.photoUrl || t.photoName) && (
+                      <span
+                        style={{
+                          fontSize: '0.72rem',
+                          color: 'var(--accent-gold)',
+                          marginLeft: '0.35rem',
+                        }}
+                      >
+                        [Photo]
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.76rem',
+                      color: 'var(--text-secondary)',
+                      marginTop: '0.15rem',
+                    }}
+                  >
+                    {t.zone}
+                  </div>
+                </td>
+                <td>
+                  <UrgencyBadge urgency={t.urgency} />
+                </td>
+                <td>
+                  <StatusBadge status={t.status} />
+                </td>
+                <td
+                  style={{
+                    color: 'var(--text-secondary)',
+                    whiteSpace: 'nowrap',
+                    fontSize: '0.78rem',
+                  }}
+                >
+                  {t.createdAt}
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
