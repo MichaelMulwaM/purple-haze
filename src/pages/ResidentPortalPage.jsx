@@ -113,3 +113,253 @@ function ResidentPortalPage({
     setFollowUpDrafts((prev) => ({ ...prev, [ticketId]: '' }));
     setOpenFollowUpId(null);
   };
+
+    // Opened Single Ticket View (shows full-size image only here)
+  if (selectedTicket && activeTab === 'requests') {
+    return (
+      <section style={{ padding: '2rem 0 3rem' }}>
+        <div className="ph-container" style={{ maxWidth: '860px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              paddingBottom: '0.9rem',
+              marginBottom: '1.25rem',
+              borderBottom: '1px solid var(--border-subtle)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTicketId(null);
+                setShowFullPhoto(false);
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                color: 'var(--accent-gold)',
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+              }}
+            >
+              ← Back to My Requests
+            </button>
+
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.09em',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              ● TICKET #{selectedTicket.id}
+            </span>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.65rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                marginBottom: '0.6rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <span
+                  style={{
+                    fontSize: '1.1rem',
+                    fontWeight: 800,
+                    color: 'var(--accent-gold)',
+                  }}
+                >
+                  {selectedTicket.id}
+                </span>
+                <UrgencyBadge urgency={selectedTicket.urgency} />
+              </div>
+
+              <StatusBadge status={selectedTicket.status} />
+            </div>
+
+            <h1
+              style={{
+                margin: '0 0 0.45rem',
+                fontSize: '1.5rem',
+                fontWeight: 700,
+              }}
+            >
+              {selectedTicket.title}
+            </h1>
+
+            <div
+              style={{
+                fontSize: '0.82rem',
+                color: 'var(--text-secondary)',
+                marginBottom: '1.25rem',
+              }}
+            >
+              {selectedTicket.zone} • {selectedTicket.unit} • Logged{' '}
+              {selectedTicket.createdAt}
+            </div>
+
+            {selectedTicket.photoUrl && (
+              <div style={{ marginBottom: '1.35rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '0.5rem',
+                  }}
+                >
+                  <span className="ph-label" style={{ margin: 0 }}>
+                    ATTACHED PHOTO
+                  </span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                    {selectedTicket.photoName}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    border: '1px solid var(--border-subtle)',
+                    background: 'var(--bg-canvas)',
+                  }}
+                >
+                  <img
+                    src={selectedTicket.photoUrl}
+                    alt={selectedTicket.title}
+                    style={{
+                      width: '100%',
+                      maxHeight: showFullPhoto ? 'none' : '280px',
+                      objectFit: 'cover',
+                      display: 'block',
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '0.65rem 0.9rem',
+                      background: 'rgba(9, 11, 16, 0.85)',
+                    }}
+                  >
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                      {selectedTicket.photoName}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-gold"
+                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.74rem' }}
+                      onClick={() => setShowFullPhoto((prev) => !prev)}
+                    >
+                      {showFullPhoto ? 'Collapse Photo' : 'View Full Photo'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div style={{ marginBottom: '1.15rem' }}>
+              <div className="ph-label">ISSUE DESCRIPTION</div>
+              <div
+                style={{
+                  padding: '0.9rem 1rem',
+                  borderRadius: '10px',
+                  background: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-subtle)',
+                  fontSize: '0.88rem',
+                  lineHeight: 1.55,
+                }}
+              >
+                {selectedTicket.description}
+              </div>
+            </div>
+
+            {selectedTicket.caretakerNote && (
+              <div
+                style={{
+                  padding: '0.75rem 0.95rem',
+                  borderRadius: '8px',
+                  background: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-subtle)',
+                  fontSize: '0.84rem',
+                  color: 'var(--text-secondary)',
+                  marginBottom: '1rem',
+                }}
+              >
+                <strong style={{ color: 'var(--text-primary)' }}>
+                  Caretaker Note:
+                </strong>{' '}
+                {selectedTicket.caretakerNote}
+              </div>
+            )}
+
+            {selectedTicket.followUps && selectedTicket.followUps.length > 0 && (
+              <div
+                style={{
+                  marginBottom: '1rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.45rem',
+                }}
+              >
+                {selectedTicket.followUps.map((fu, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      fontSize: '0.82rem',
+                      padding: '0.55rem 0.8rem',
+                      borderRadius: '8px',
+                      borderLeft: '3px solid var(--accent-gold)',
+                      background: 'rgba(212, 175, 55, 0.06)',
+                    }}
+                  >
+                    <strong>{fu.author}:</strong> {fu.note}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => handleFollowUpSubmit(e, selectedTicket.id)}
+              style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}
+            >
+              <input
+                type="text"
+                className="ph-input"
+                style={{ flex: '1 1 240px' }}
+                placeholder="Add a follow-up note for the caretaker..."
+                value={followUpDrafts[selectedTicket.id] || ''}
+                onChange={(e) =>
+                  setFollowUpDrafts((prev) => ({
+                    ...prev,
+                    [selectedTicket.id]: e.target.value,
+                  }))
+                }
+                required
+              />
+              <button
+                type="submit"
+                className="btn-gold"
+                style={{ padding: '0.55rem 1rem', fontSize: '0.82rem' }}
+              >
+                Send Follow-Up
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+    );
+  }
