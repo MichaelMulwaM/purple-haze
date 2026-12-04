@@ -181,3 +181,9 @@ export function App() {
             />
           )}
         </main>
+
+        <div id="contact-footer">
+          <Footer />
+        </div>
+      </div>
+    </ThemeProvider>
