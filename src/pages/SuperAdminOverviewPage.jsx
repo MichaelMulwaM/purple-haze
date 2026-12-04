@@ -48,4 +48,17 @@ function SuperAdminOverviewPage({
       status: 'active',
     };
 
-    
+    if (onCreateAdminAccount) {
+      onCreateAdminAccount(created);
+    }
+
+    setAdminName('');
+    setAdminEmail('');
+    setAdminPhone('');
+    setAdminRole('admin');
+    setStaffFeedback(
+      `Provisioned ${created.name} (${created.phone}) with ${
+        created.role === 'super_admin' ? 'Super Admin' : 'Maintenance Admin'
+      } access.`
+    );
+  };
