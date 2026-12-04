@@ -196,7 +196,7 @@ function SignInPage({
                   id="login-email"
                   type="email"
                   className="ph-input"
-                  placeholder="name@purplehaze.co.ke"
+                  placeholder="Enter registered email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -219,60 +219,8 @@ function SignInPage({
               </div>
 
               <button type="submit" className="btn-gold" style={{ width: '100%' }}>
-                Sign In to Portal
+                Sign In
               </button>
-
-              
-              <div
-                style={{
-                  marginTop: '0.6rem',
-                  paddingTop: '1rem',
-                  borderTop: '1px solid var(--border-subtle)',
-                }}
-              >
-                <span
-                  style={{
-                    display: 'block',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    letterSpacing: '0.07em',
-                    color: 'var(--text-secondary)',
-                    marginBottom: '0.6rem',
-                  }}
-                >
-                  QUICK DEMO LOGIN
-                </span>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
-                    gap: '0.5rem',
-                  }}
-                >
-                  {accounts
-                    .filter((a) => a.status === 'active')
-                    .slice(0, 3)
-                    .map((acc) => (
-                      <button
-                        key={acc.id}
-                        type="button"
-                        className="btn-ghost"
-                        style={{
-                          padding: '0.55rem 0.45rem',
-                          fontSize: '0.76rem',
-                          textAlign: 'center',
-                        }}
-                        onClick={() => onLoginSuccess(acc)}
-                      >
-                        {acc.role === 'resident'
-                          ? 'Resident'
-                          : acc.role === 'admin'
-                          ? 'Caretaker'
-                          : 'Super Admin'}
-                      </button>
-                    ))}
-                </div>
-              </div>
             </form>
           ) : (
             <form
