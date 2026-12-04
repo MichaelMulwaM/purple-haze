@@ -15,7 +15,12 @@ function getMonthLabel(monthKey) {
   return MONTH_LABELS[monthKey] || monthKey;
 }
 
-function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs }) {
+function MaintenanceAdminPage({
+  currentUser = null,
+  tickets = [],
+  onUpdateTicket,
+  onOpenMonthlyLogs,
+}) {
   const [viewMode, setViewMode] = useState('recent8'); // 'recent8' | 'byMonth'
   const [monthFilter, setMonthFilter] = useState('All');
   const [zoneFilter, setZoneFilter] = useState('All');
@@ -619,7 +624,17 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
                 color: 'var(--text-secondary)',
               }}
             >
-              Manage recent repairs, browse all tickets grouped by month, and inspect full ticket details.
+              {currentUser ? (
+                <>
+                  Signed in as{' '}
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    {currentUser.name || currentUser.email}
+                  </strong>{' '}
+                  • Caretaker — manage recent repairs and inspect full ticket details.
+                </>
+              ) : (
+                'Manage recent repairs, browse all tickets grouped by month, and inspect full ticket details.'
+              )}
             </p>
           </div>
 
