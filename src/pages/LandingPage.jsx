@@ -1,26 +1,9 @@
 import React, { useState } from 'react';
 
-const SHARED_ZONES = ['Common Areas', 'Parking & Generator', 'Gym & Pool'];
-
-const HOW_IT_WORKS_CARDS = [
-  {
-    eyebrow: '01 • 4 PROPERTY ZONES',
-    title: 'Private & Shared Separation',
-    description:
-      'Apartment/Unit repairs stay private to your residence, while Gym & Pool, Parking & Generator, and Common Areas are tracked across the complex.',
-  },
-  {
-    eyebrow: '02 • LIVE STATUS TRACKING',
-    title: 'Transparent Caretaker Triage',
-    description:
-      'Every submission moves clearly through Pending, In Progress, Needs Follow-Up, and Solved with timestamped maintenance notes.',
-  },
-  {
-    eyebrow: '03 • 24/7 FOLLOW-UP & SYNC',
-    title: 'Direct Escalation & Sign-Off',
-    description:
-      'Reopen incomplete fixes with a follow-up note, attach photo evidence, or reach the Kileleshwa caretaker desk immediately via WhatsApp.',
-  },
+const VISITOR_ZONES = [
+  'Common Areas',
+  'Parking & Generator',
+  'Gym & Pool',
 ];
 
 function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
