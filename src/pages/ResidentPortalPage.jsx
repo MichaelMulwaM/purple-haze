@@ -613,3 +613,159 @@ function ResidentPortalPage({
       </section>
     );
   }
+
+  {createdBanner && (
+          <div
+            style={{
+              padding: '0.85rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid rgba(212, 175, 55, 0.45)',
+              background: 'rgba(212, 175, 55, 0.1)',
+              marginBottom: '1.25rem',
+              fontSize: '0.86rem',
+            }}
+          >
+            <strong>Ticket {createdBanner.id} logged:</strong>{' '}
+            {createdBanner.title} ({createdBanner.zone}) is now marked{' '}
+            <strong>Pending</strong>.
+          </div>
+        )}
+
+        {activeTab === 'report' ? (
+          <div
+            className="ph-card"
+            style={{ padding: '1.75rem', maxWidth: '760px' }}
+          >
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.09em',
+                color: 'var(--accent-gold)',
+                marginBottom: '0.4rem',
+              }}
+            >
+              NEW MAINTENANCE REQUEST
+            </span>
+            <h2
+              style={{
+                margin: '0 0 1.1rem',
+                fontSize: '1.3rem',
+                fontWeight: 700,
+              }}
+            >
+              Log a Private Unit or Shared Zone Issue
+            </h2>
+
+            <form
+              onSubmit={handleCreateSubmit}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '1rem',
+              }}
+            >
+              <div>
+                <label className="ph-label">PROPERTY ZONE</label>
+                <div
+                  style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}
+                >
+                  {ZONES.map((z) => (
+                    <button
+                      key={z}
+                      type="button"
+                      className={zone === z ? 'btn-gold' : 'btn-ghost'}
+                      style={{ padding: '0.5rem 0.9rem', fontSize: '0.82rem' }}
+                      onClick={() => setZone(z)}
+                    >
+                      {z}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: '0.85rem',
+                }}
+              >
+                <div>
+                  <label className="ph-label" htmlFor="res-urgency">
+                    URGENCY LEVEL
+                  </label>
+                  <select
+                    id="res-urgency"
+                    className="ph-input"
+                    value={urgency}
+                    onChange={(e) => setUrgency(e.target.value)}
+                  >
+                    {URGENCIES.map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="ph-label" htmlFor="res-phone">
+                    CONTACT PHONE NUMBER
+                  </label>
+                  <input
+                    id="res-phone"
+                    type="tel"
+                    className="ph-input"
+                    placeholder="+254 7XX XXX XXX"
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="ph-label" htmlFor="res-title">
+                  ISSUE TITLE
+                </label>
+                <input
+                  id="res-title"
+                  type="text"
+                  className="ph-input"
+                  placeholder="e.g., Master bathroom mixer tap leaking"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="ph-label" htmlFor="res-desc">
+                  DETAILED DESCRIPTION
+                </label>
+                <textarea
+                  id="res-desc"
+                  rows={3}
+                  className="ph-input"
+                  placeholder="Include exact room, symptoms, and preferred caretaker access window..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="ph-label" htmlFor="res-photo">
+                  ATTACH PHOTO (OPTIONAL)
+                </label>
+                <input
+                  id="res-photo"
+                  type="file"
+                  accept="image/*"
+                  className="ph-input"
+                  style={{ padding: '0.45rem 0.65rem', fontSize: '0.8rem' }}
+                  onChange={handlePhotoChange}
+                />
+              </div>
