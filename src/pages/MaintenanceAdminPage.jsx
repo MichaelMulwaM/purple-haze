@@ -319,3 +319,59 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
                 </div>
               )}
             </div>
+
+            <div style={{ marginBottom: '1.25rem' }}>
+              <div className="ph-label">ISSUE DESCRIPTION</div>
+              <div
+                style={{
+                  padding: '0.95rem 1.1rem',
+                  borderRadius: '10px',
+                  background: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-subtle)',
+                  fontSize: '0.9rem',
+                  lineHeight: 1.6,
+                }}
+              >
+                {selectedTicket.description}
+              </div>
+            </div>
+
+            {latestFollowUp && (
+              <div style={{ marginBottom: '1.4rem' }}>
+                <div className="ph-label" style={{ color: '#A78BFA' }}>
+                  ↳ RESIDENT FOLLOW-UP NOTE
+                </div>
+                <div
+                  style={{
+                    padding: '0.85rem 1rem',
+                    borderRadius: '8px',
+                    borderLeft: '3px solid #A78BFA',
+                    background: 'rgba(139, 92, 246, 0.08)',
+                    fontSize: '0.86rem',
+                    fontStyle: 'italic',
+                  }}
+                >
+                  “{latestFollowUp.note}” —{' '}
+                  <strong style={{ fontStyle: 'normal' }}>{latestFollowUp.author}</strong>
+                </div>
+              </div>
+            )}
+
+            <div
+              style={{
+                padding: '1.2rem',
+                borderRadius: '12px',
+                background: 'var(--bg-canvas)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '0.5rem',
+                  marginBottom: '0.9rem',
+                }}
+              ></div>
