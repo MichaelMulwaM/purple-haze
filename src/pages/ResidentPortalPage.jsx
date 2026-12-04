@@ -787,4 +787,48 @@ function ResidentPortalPage({
             </form>
           </div>
         ) : (
+            <div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.6rem',
+                marginBottom: '1.15rem',
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                {['All', 'Pending', 'In Progress', 'Needs Follow-Up', 'Solved'].map(
+                  (st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      className={statusFilter === st ? 'btn-gold' : 'btn-ghost'}
+                      style={{ padding: '0.42rem 0.85rem', fontSize: '0.8rem' }}
+                      onClick={() => setStatusFilter(st)}
+                    >
+                      {st}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                Click any ticket card to view full details & photo
+              </span>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.9rem',
+              }}
+            >
+              {filteredTickets.length === 0 ? (
+                <div className="ph-card" style={{ padding: '1.75rem' }}>
+                  No requests match the selected status filter.
+                </div>
+              ) : (
 
