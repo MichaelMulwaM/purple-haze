@@ -102,81 +102,41 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
       </section>
 
       {/* How It Works — 3-Card System Overview */}
-      <section id="how-it-works" style={{ padding: "2.25rem 0 0.75rem" }}>
+      <section id="how-it-works" style={{ padding: '2.25rem 0 1.25rem' }}>
         <div className="ph-container">
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-end",
-              flexWrap: "wrap",
-              gap: "0.75rem",
-              marginBottom: "1.1rem",
-            }}
-          >
-            <div>
-              <span className="ph-eyebrow" style={{ marginBottom: "0.35rem" }}>
-                HOW IT WORKS • FACILITY WORKFLOW
-              </span>
-              <h2
-                style={{
-                  margin: 0,
-                  fontSize: "1.35rem",
-                  fontWeight: 700,
-                  letterSpacing: "-0.02em",
-                }}
-              >
-                Structured maintenance from report to resolution.
-              </h2>
-            </div>
+          <div style={{ marginBottom: '1.25rem' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.09em',
+                color: 'var(--accent-gold)',
+                marginBottom: '0.3rem',
+              }}
+            >
+              WORKFLOW
+            </span>
+            <h2
+              style={{
+                margin: '0 0 0.35rem',
+                fontSize: 'clamp(1.35rem, 2.6vw, 1.75rem)',
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              How It Works
+            </h2>
+            <p
+              style={{
+                margin: 0,
+                fontSize: '0.9rem',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              A clear path from issue submission to resolution and monthly owner reporting.
+            </p>
           </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-              gap: "1rem",
-            }}
-          >
-            {HOW_IT_WORKS_CARDS.map((card) => (
-              <div
-                key={card.eyebrow}
-                className="ph-card"
-                style={{
-                  padding: "1.25rem",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "0.45rem",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: "0.7rem",
-                    fontWeight: 700,
-                    letterSpacing: "0.08em",
-                    color: "var(--accent-gold)",
-                  }}
-                >
-                  {card.eyebrow}
-                </span>
-                <h3 style={{ margin: 0, fontSize: "1.02rem", fontWeight: 700 }}>
-                  {card.title}
-                </h3>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: "0.86rem",
-                    color: "var(--text-secondary)",
-                    lineHeight: 1.55,
-                  }}
-                >
-                  {card.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* Anonymous Visitor Issue Reporting */}
       <section id="visitor-report" style={{ padding: "1.5rem 0 2.75rem" }}>
