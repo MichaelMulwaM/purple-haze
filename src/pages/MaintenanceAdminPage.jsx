@@ -60,3 +60,25 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
   const selectedTicket = selectedId
     ? tickets.find((t) => t.id === selectedId) || null
     : null;
+
+    useEffect(() => {
+    if (selectedTicket) {
+      setStatusDraft(selectedTicket.status);
+      setNoteDraft(selectedTicket.caretakerNote || '');
+      setSavedNotice('');
+      setShowFullPhoto(false);
+    }
+  }, [selectedTicket]);
+
+  const handleSaveUpdate = (e) => {
+    e.preventDefault();
+    if (!selectedTicket) return;
+
+    if (onUpdateTicket) {
+      onUpdateTicket(selectedTicket.id, {
+        status: statusDraft,
+        caretakerNote: noteDraft.trim(),
+      });
+    }
+    setSavedNotice(`Updated ${selectedTicket.id} (${statusDraft})`);
+  };
