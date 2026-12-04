@@ -239,3 +239,36 @@ function SuperAdminLogsPage({
       </section>
     );
   }
+
+  const totalCount = Math.max(tickets.length, 1);
+  const plumbingPct =
+    Math.round(
+      (tickets.filter((t) => /plumb|water|tap|sink|heater/i.test(t.title + t.zone)).length /
+        totalCount) *
+        100
+    ) || 40;
+  const electricalPct =
+    Math.round(
+      (tickets.filter((t) => /light|power|generator|lift|sensor/i.test(t.title + t.zone))
+        .length /
+        totalCount) *
+        100
+    ) || 30;
+  const liftsPct =
+    Math.round(
+      (tickets.filter((t) => /lift|elevator|gym|pool/i.test(t.title + t.zone)).length /
+        totalCount) *
+        100
+    ) || 20;
+  const generalPct = Math.max(5, 100 - plumbingPct - electricalPct - liftsPct);
+
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+  const seg1 = (plumbingPct / 100) * circumference;
+  const seg2 = (electricalPct / 100) * circumference;
+  const seg3 = (liftsPct / 100) * circumference;
+  const seg4 = (generalPct / 100) * circumference;
+
+  const staffList = accounts.filter(
+    (a) => a.role === 'admin' || a.role === 'super_admin'
+  );
