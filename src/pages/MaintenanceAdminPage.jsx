@@ -635,3 +635,68 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
             Monthly Archive & Logs →
           </button>
         </div>
+
+        {/* 4 Summary Cards */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+            gap: '1rem',
+            marginBottom: '1.4rem',
+          }}
+        >
+          <div className="ph-card" style={{ padding: '1.2rem' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              PENDING
+            </div>
+            <div
+              style={{
+                fontSize: '1.8rem',
+                fontWeight: 800,
+                color: 'var(--accent-gold)',
+                marginTop: '0.2rem',
+              }}
+            >
+              {pendingCount}{' '}
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                TICKETS
+              </span>
+            </div>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.2rem' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              IN PROGRESS
+            </div>
+            <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '0.2rem' }}>
+              {inProgressCount}{' '}
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                ACTIVE
+              </span>
+            </div>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.2rem' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              NEEDS FOLLOW-UP
+            </div>
+            <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '0.2rem' }}>
+              {followUpCount}{' '}
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                BLOCKED
+              </span>
+            </div>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.2rem' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              SOLVED
+            </div>
+            <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '0.2rem' }}>
+              {solvedCount}{' '}
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                CLOSED
+              </span>
+            </div>
+          </div>
+        </div>
