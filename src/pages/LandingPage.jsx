@@ -1,27 +1,31 @@
-import React, { useState } from "react";
+import React, { useState } from 'react';
 
-const VISITOR_ZONES = ["Common Areas", "Parking & Generator", "Gym & Pool"];
+const VISITOR_ZONES = [
+  'Common Areas',
+  'Parking & Generator',
+  'Gym & Pool',
+];
 
 function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
-  const [zone, setZone] = useState("Common Areas");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
-  const [photoName, setPhotoName] = useState("");
-  const [photoUrl, setPhotoUrl] = useState("");
-  const [submittedTicket, setSubmittedTicket] = useState(null);
+  const [zone, setZone] = useState('Common Areas');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [photoName, setPhotoName] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [submittedReceipt, setSubmittedReceipt] = useState(null);
 
   const handleVisitorPhotoChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) {
-      setPhotoName("");
-      setPhotoUrl("");
+      setPhotoName('');
+      setPhotoUrl('');
       return;
     }
     setPhotoName(file.name);
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") {
+      if (typeof reader.result === 'string') {
         setPhotoUrl(reader.result);
       }
     };
@@ -36,20 +40,21 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
       zone,
       title: title.trim(),
       description: description.trim(),
-      contactPhone: contactPhone.trim() || "Anonymous Visitor",
+      contactPhone: contactPhone.trim() || 'Not provided',
       photoName: photoName || null,
-      createdAt: "Just now",
+      photoUrl: photoUrl || null,
     };
 
     if (onSubmitVisitorReport) {
       onSubmitVisitorReport(payload);
     }
 
-    setSubmittedTicket(payload);
-    setTitle("");
-    setDescription("");
-    setContactPhone("");
-    setPhotoName("");
+    setSubmittedReceipt(payload);
+    setTitle('');
+    setDescription('');
+    setContactPhone('');
+    setPhotoName('');
+    setPhotoUrl('');
   };
 
   return (
@@ -60,8 +65,8 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
           <h1
             className="hero-title"
             style={{
-              maxWidth: "780px",
-              textTransform: "none",
+              maxWidth: '780px',
+              textTransform: 'none',
             }}
           >
             Elevated living,
@@ -78,9 +83,9 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
               type="button"
               className="btn-gold"
               style={{
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-                fontSize: "0.78rem",
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                fontSize: '0.78rem',
               }}
               onClick={onNavigateToPortal}
             >
@@ -90,9 +95,9 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
               href="#visitor-report"
               className="btn-ghost"
               style={{
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-                fontSize: "0.78rem",
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                fontSize: '0.78rem',
               }}
             >
               REPORT A VISITOR ISSUE ↓
@@ -101,7 +106,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
         </div>
       </section>
 
-      {/* How It Works — 3-Card System Overview */}
+      {/* How It Works */}
       <section id="how-it-works" style={{ padding: '2.25rem 0 1.25rem' }}>
         <div className="ph-container">
           <div style={{ marginBottom: '1.25rem' }}>
@@ -138,7 +143,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
             </p>
           </div>
 
-                    <div
+          <div
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
@@ -233,8 +238,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
         </div>
       </section>
 
-      {/* Anonymous Visitor Issue Reporting */}
-{/* Two-Column Visitor & Guest Reporting Section */}
+      {/* Two-Column Visitor & Guest Reporting Section */}
       <section id="visitor-report" style={{ padding: '1.75rem 0 3rem' }}>
         <div className="ph-container">
           <div
@@ -484,3 +488,5 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
     </div>
   );
 }
+
+export default LandingPage;
