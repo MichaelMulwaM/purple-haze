@@ -1,4 +1,22 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signOut,
+  createUserWithEmailAndPassword,
+} from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  arrayUnion,
+  serverTimestamp,
+} from 'firebase/firestore';
+import { auth, secondaryAuth, db } from './firebase/config';
 import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -8,12 +26,18 @@ import ResidentPortalPage from './pages/ResidentPortalPage';
 import MaintenanceAdminPage from './pages/MaintenanceAdminPage';
 import SuperAdminOverviewPage from './pages/SuperAdminOverviewPage';
 import SuperAdminLogsPage from './pages/SuperAdminLogsPage';
-import { MOCK_TICKETS } from './data/mockTickets';
 import './styles/theme.css';
+
+function getCurrentMonthKey() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+}
 
 export function App() {
   const [currentView, setCurrentView] = useState('landing');
-  const [tickets, setTickets] = useState(MOCK_TICKETS);
+  const [tickets, setTickets] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
 
@@ -28,9 +52,91 @@ export function App() {
     }
   };
 
-  const handleVisitorReport = (visitorPayload) => {
+  // Keep user session & Firestore profile synced across refreshes
+  useEffect(() => {
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        setCurrentUser(null);
+        return;
+      }
+      try {
+        const snap = await getDoc(doc(db, 'users', firebaseUser.uid));
+        if (snap.exists()) {
+          const profile = { id: firebaseUser.uid, ...snap.data() };
+          if (profile.status === 'suspended') {
+            await signOut(auth);
+            setCurrentUser(null);
+            setCurrentView('signin');
+            return;
+          }
+          setCurrentUser(profile);
+        }
+      } catch (err) {
+        console.error('Failed to load user profile:', err);
+      }
+    });
+
+    return () => unsubscribeAuth();
+  }, []);
+
+  // Real-time Firestore listener for maintenance tickets
+  useEffect(() => {
+    const ticketsQuery = query(
+      collection(db, 'tickets'),
+      orderBy('createdTimestamp', 'desc')
+    );
+
+    const unsubscribeTickets = onSnapshot(
+      ticketsQuery,
+      (snapshot) => {
+        const loaded = snapshot.docs.map((docSnap) => ({
+          ...docSnap.data(),
+          firestoreId: docSnap.id,
+          id: docSnap.data().id || docSnap.id,
+        }));
+        setTickets(loaded);
+      },
+      (err) => {
+        console.error('Tickets listener error:', err);
+      }
+    );
+
+    return () => unsubscribeTickets();
+  }, []);
+
+  // Real-time Firestore listener for user & staff accounts
+  useEffect(() => {
+    const unsubscribeUsers = onSnapshot(
+      collection(db, 'users'),
+      (snapshot) => {
+        const loaded = snapshot.docs.map((docSnap) => ({
+          ...docSnap.data(),
+          id: docSnap.id,
+        }));
+        setAccounts(loaded);
+      },
+      (err) => {
+        console.error('Users listener error:', err);
+      }
+    );
+
+    return () => unsubscribeUsers();
+  }, []);
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      setCurrentUser(null);
+      setCurrentView('landing');
+    } catch (err) {
+      console.error('Sign out failed:', err);
+    }
+  };
+
+  const handleVisitorReport = async (visitorPayload) => {
+    const ticketId = `TKT-${Math.floor(4900 + Math.random() * 900)}`;
     const newTicket = {
-      id: `TKT-${Math.floor(4900 + Math.random() * 900)}`,
+      id: ticketId,
       title: visitorPayload.title,
       description: visitorPayload.description,
       zone: visitorPayload.zone,
@@ -43,57 +149,126 @@ export function App() {
       contactPhone: visitorPayload.contactPhone,
       photoName: visitorPayload.photoName || null,
       photoUrl: visitorPayload.photoUrl || null,
-      createdAt: 'Just now',
-      monthKey: '2026-12',
+      createdAt: new Date().toLocaleDateString('en-KE', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+      monthKey: getCurrentMonthKey(),
       caretakerNote: 'Submitted by visitor—pending caretaker verification.',
       followUps: [],
+      createdTimestamp: serverTimestamp(),
     };
-    setTickets((prev) => [newTicket, ...prev]);
+
+    try {
+      await setDoc(doc(db, 'tickets', ticketId), newTicket);
+    } catch (err) {
+      console.error('Failed to submit visitor report:', err);
+    }
   };
 
-  const handleCreateTicket = (newTicket) => {
-    setTickets((prev) => [newTicket, ...prev]);
+  const handleCreateTicket = async (newTicket) => {
+    const ticketId =
+      newTicket.id || `TKT-${Math.floor(4900 + Math.random() * 900)}`;
+    const payload = {
+      ...newTicket,
+      id: ticketId,
+      monthKey: newTicket.monthKey || getCurrentMonthKey(),
+      createdAt:
+        newTicket.createdAt ||
+        new Date().toLocaleDateString('en-KE', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
+      followUps: newTicket.followUps || [],
+      createdTimestamp: serverTimestamp(),
+    };
+
+    try {
+      await setDoc(doc(db, 'tickets', ticketId), payload);
+    } catch (err) {
+      console.error('Failed to create ticket:', err);
+    }
   };
 
-  const handleAddFollowUp = (ticketId, note, author) => {
-    setTickets((prev) =>
-      prev.map((t) =>
-        t.id === ticketId
-          ? {
-              ...t,
-              status: 'Needs Follow-Up',
-              followUps: [...(t.followUps || []), { author, note }],
-            }
-          : t
-      )
+  const handleAddFollowUp = async (ticketId, note, author) => {
+    const target = tickets.find(
+      (t) => t.id === ticketId || t.firestoreId === ticketId
     );
+    const docId = target?.firestoreId || ticketId;
+
+    try {
+      await updateDoc(doc(db, 'tickets', docId), {
+        status: 'Needs Follow-Up',
+        followUps: arrayUnion({ author, note }),
+      });
+    } catch (err) {
+      console.error('Failed to add follow-up:', err);
+    }
   };
 
-  const handleUpdateTicket = (ticketId, updates) => {
-    setTickets((prev) =>
-      prev.map((t) => (t.id === ticketId ? { ...t, ...updates } : t))
+  const handleUpdateTicket = async (ticketId, updates) => {
+    const target = tickets.find(
+      (t) => t.id === ticketId || t.firestoreId === ticketId
     );
+    const docId = target?.firestoreId || ticketId;
+
+    try {
+      await updateDoc(doc(db, 'tickets', docId), updates);
+    } catch (err) {
+      console.error('Failed to update ticket:', err);
+    }
   };
 
   const handleRegisterResident = (newResident) => {
-    setAccounts((prev) => [...prev, newResident]);
     routeByRole(newResident);
   };
 
-  const handleCreateAdminAccount = (newStaff) => {
-    setAccounts((prev) => [...prev, newStaff]);
+  const handleCreateAdminAccount = async (newStaff) => {
+    const tempPassword = newStaff.password || 'PurpleHaze@2026';
+    try {
+      const cred = await createUserWithEmailAndPassword(
+        secondaryAuth,
+        newStaff.email.trim(),
+        tempPassword
+      );
+
+      const staffDoc = {
+        id: cred.user.uid,
+        name: newStaff.name.trim(),
+        email: newStaff.email.trim().toLowerCase(),
+        phone: newStaff.phone.trim(),
+        unit: newStaff.unit || 'Management / Desk',
+        role: newStaff.role || 'admin',
+        status: 'active',
+        createdAt: serverTimestamp(),
+      };
+
+      await setDoc(doc(db, 'users', cred.user.uid), staffDoc);
+      await signOut(secondaryAuth);
+    } catch (err) {
+      console.error('Failed to provision staff account:', err);
+      alert(
+        err?.message ||
+          'Could not create staff login. Ensure the email is not already registered.'
+      );
+    }
   };
 
-  const handleToggleAccountStatus = (accountId) => {
-    setAccounts((prev) =>
-      prev.map((acc) =>
-        acc.id === accountId
-          ? { ...acc, status: acc.status === 'active' ? 'suspended' : 'active' }
-          : acc
-      )
-    );
+  const handleToggleAccountStatus = async (accountId) => {
+    const target = accounts.find((acc) => acc.id === accountId);
+    if (!target) return;
+
+    const nextStatus = target.status === 'active' ? 'suspended' : 'active';
+    try {
+      await updateDoc(doc(db, 'users', accountId), { status: nextStatus });
+    } catch (err) {
+      console.error('Failed to toggle account status:', err);
+    }
   };
 
+  // Retaining temporary portal switcher links for testing until next week
   const navItems =
     currentView === 'landing'
       ? [
@@ -133,6 +308,19 @@ export function App() {
     setCurrentView(targetId);
   };
 
+  const rightAction = currentUser
+    ? {
+        label: 'Sign Out',
+        variant: 'ghost',
+        onClick: handleSignOut,
+      }
+    : {
+        label: currentView === 'signin' ? 'Overview' : 'Portal Sign In',
+        variant: currentView === 'signin' ? 'ghost' : 'gold',
+        onClick: () =>
+          setCurrentView(currentView === 'signin' ? 'landing' : 'signin'),
+      };
+
   return (
     <ThemeProvider>
       <div className="ph-app">
@@ -141,12 +329,7 @@ export function App() {
           onNavigate={handleNavClick}
           navItems={navItems}
           portalTag="KILELESHWA • NAIROBI"
-          rightAction={{
-            label: currentView === 'signin' ? 'Overview' : 'Portal Sign In',
-            variant: currentView === 'signin' ? 'ghost' : 'gold',
-            onClick: () =>
-              setCurrentView(currentView === 'signin' ? 'landing' : 'signin'),
-          }}
+          rightAction={rightAction}
         />
 
         <main style={{ flex: 1 }}>
@@ -159,7 +342,6 @@ export function App() {
 
           {currentView === 'signin' && (
             <SignInPage
-              accounts={accounts}
               onLoginSuccess={routeByRole}
               onRegisterResident={handleRegisterResident}
               onBackToLanding={() => setCurrentView('landing')}
