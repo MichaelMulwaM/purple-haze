@@ -973,5 +973,55 @@ function ResidentPortalPage({
                         </button>
                       </div>
 
+                      {isFollowUpOpen && (
+                        <form
+                          onSubmit={(e) => handleFollowUpSubmit(e, t.id)}
+                          onClick={(e) => e.stopPropagation()}
+                          style={{
+                            marginTop: '0.8rem',
+                            display: 'flex',
+                            gap: '0.5rem',
+                            flexWrap: 'wrap',
+                          }}
+                        >
+                          <input
+                            type="text"
+                            className="ph-input"
+                            style={{ flex: '1 1 240px' }}
+                            placeholder="Explain what still needs attention..."
+                            value={followUpDrafts[t.id] || ''}
+                            onChange={(e) =>
+                              setFollowUpDrafts((prev) => ({
+                                ...prev,
+                                [t.id]: e.target.value,
+                              }))
+                            }
+                            required
+                          />
+                          <button
+                            type="submit"
+                            className="btn-gold"
+                            style={{
+                              padding: '0.55rem 1rem',
+                              fontSize: '0.82rem',
+                            }}
+                          >
+                            Send Follow-Up
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+
 
 
