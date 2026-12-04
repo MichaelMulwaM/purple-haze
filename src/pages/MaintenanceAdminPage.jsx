@@ -82,3 +82,44 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
     }
     setSavedNotice(`Updated ${selectedTicket.id} (${statusDraft})`);
   };
+
+  // Large Full-Width Single-Ticket View (matches Resident Portal)
+  if (selectedTicket) {
+    const latestFollowUp =
+      selectedTicket.followUps && selectedTicket.followUps.length > 0
+        ? selectedTicket.followUps[selectedTicket.followUps.length - 1]
+        : null;
+
+    return (
+      <section style={{ padding: '1.75rem 0 3.25rem' }}>
+        <div className="ph-container" style={{ maxWidth: '880px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              paddingBottom: '0.9rem',
+              marginBottom: '1.25rem',
+              borderBottom: '1px solid var(--border-subtle)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedId(null)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                color: 'var(--accent-gold)',
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+              }}
+            >
+              ← Back to Maintenance Queue{' '}
+              <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
+                ({getMonthLabel(selectedTicket.monthKey)})
+              </span>
+            </button>
