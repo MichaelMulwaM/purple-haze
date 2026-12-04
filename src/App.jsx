@@ -121,3 +121,19 @@ export function App() {
     }
     setCurrentView(targetId);
   };
+
+  return (
+    <ThemeProvider>
+      <div className="ph-app">
+        <Navbar
+          currentView={currentView}
+          onNavigate={handleNavClick}
+          navItems={navItems}
+          portalTag="KILELESHWA • NAIROBI"
+          rightAction={{
+            label: currentView === 'signin' ? 'Overview' : 'Portal Sign In',
+            variant: currentView === 'signin' ? 'ghost' : 'gold',
+            onClick: () =>
+              setCurrentView(currentView === 'signin' ? 'landing' : 'signin'),
+          }}
+        />
