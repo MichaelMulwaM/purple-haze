@@ -25,6 +25,7 @@ function SuperAdminLogsPage({
   const [adminName, setAdminName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPhone, setAdminPhone] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
   const [adminRole, setAdminRole] = useState('admin');
   const [adminMessage, setAdminMessage] = useState('');
 
@@ -50,13 +51,24 @@ function SuperAdminLogsPage({
 
   const handleCreateAdmin = (e) => {
     e.preventDefault();
-    if (!adminName.trim() || !adminEmail.trim() || !adminPhone.trim()) return;
+    if (
+      !adminName.trim() ||
+      !adminEmail.trim() ||
+      !adminPhone.trim() ||
+      adminPassword.length < 6
+    ) {
+      setAdminMessage(
+        'Enter all fields with a password of at least 6 characters.'
+      );
+      return;
+    }
 
     const newAdmin = {
       id: `STF-${Math.floor(100 + Math.random() * 900)}`,
       name: adminName.trim(),
       email: adminEmail.trim(),
       phone: adminPhone.trim(),
+      password: adminPassword,
       unit: 'Facility Desk',
       role: adminRole,
       status: 'active',
@@ -69,6 +81,7 @@ function SuperAdminLogsPage({
     setAdminName('');
     setAdminEmail('');
     setAdminPhone('');
+    setAdminPassword('');
   };
 
   const handleExportCsv = () => {
@@ -807,7 +820,7 @@ function SuperAdminLogsPage({
                 marginBottom: '0.85rem',
               }}
             >
-              Create caretaker or admin accounts with phone contact
+              Create caretaker or admin accounts with login password & phone
             </div>
 
             <form
@@ -836,6 +849,15 @@ function SuperAdminLogsPage({
                 placeholder="+254 7XX XXX XXX"
                 value={adminPhone}
                 onChange={(e) => setAdminPhone(e.target.value)}
+                required
+              />
+              <input
+                type="password"
+                className="ph-input"
+                placeholder="Initial password (min 6 chars)"
+                minLength={6}
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
                 required
               />
               <select

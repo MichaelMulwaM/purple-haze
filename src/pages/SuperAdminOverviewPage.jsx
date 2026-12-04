@@ -20,6 +20,7 @@ function SuperAdminOverviewPage({
   const [adminName, setAdminName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPhone, setAdminPhone] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
   const [adminRole, setAdminRole] = useState('admin');
   const [staffFeedback, setStaffFeedback] = useState('');
 
@@ -36,13 +37,24 @@ function SuperAdminOverviewPage({
 
   const handleAddStaff = (e) => {
     e.preventDefault();
-    if (!adminName.trim() || !adminEmail.trim() || !adminPhone.trim()) return;
+    if (
+      !adminName.trim() ||
+      !adminEmail.trim() ||
+      !adminPhone.trim() ||
+      adminPassword.length < 6
+    ) {
+      setStaffFeedback(
+        'Please fill all fields and provide a password of at least 6 characters.'
+      );
+      return;
+    }
 
     const created = {
       id: `STF-${Math.floor(100 + Math.random() * 899)}`,
       name: adminName.trim(),
       email: adminEmail.trim(),
       phone: adminPhone.trim(),
+      password: adminPassword,
       unit: 'Management / Desk',
       role: adminRole,
       status: 'active',
@@ -55,11 +67,12 @@ function SuperAdminOverviewPage({
     setAdminName('');
     setAdminEmail('');
     setAdminPhone('');
+    setAdminPassword('');
     setAdminRole('admin');
     setStaffFeedback(
       `Provisioned ${created.name} (${created.phone}) with ${
         created.role === 'super_admin' ? 'Super Admin' : 'Maintenance Admin'
-      } access.`
+      } access and their chosen login password.`
     );
   };
 
@@ -296,8 +309,8 @@ function SuperAdminOverviewPage({
               Create & Manage Admin Accounts
             </h2>
             <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              Provision Maintenance Admin (Caretaker) accounts with direct phone
-              contact details and manage active access—never exposed on public sign-up.
+              Provision Maintenance Admin (Caretaker) accounts with login credentials
+              and phone contact details—never exposed on public sign-up.
             </p>
           </div>
 
@@ -320,7 +333,7 @@ function SuperAdminOverviewPage({
             onSubmit={handleAddStaff}
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
               gap: '0.75rem',
               marginBottom: '1.35rem',
               alignItems: 'end',
@@ -367,6 +380,22 @@ function SuperAdminOverviewPage({
                 placeholder="+254 722 111 222"
                 value={adminPhone}
                 onChange={(e) => setAdminPhone(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="ph-label" htmlFor="stf-password">
+                INITIAL PASSWORD
+              </label>
+              <input
+                id="stf-password"
+                type="password"
+                className="ph-input"
+                placeholder="Min 6 characters"
+                minLength={6}
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
                 required
               />
             </div>
