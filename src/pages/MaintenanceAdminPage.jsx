@@ -772,3 +772,28 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
               ))}
             </select>
           </div>
+
+          {viewMode === 'byMonth' && (
+            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={monthFilter === 'All' ? 'btn-gold' : 'btn-ghost'}
+                style={{ padding: '0.38rem 0.75rem', fontSize: '0.76rem' }}
+                onClick={() => setMonthFilter('All')}
+              >
+                All Months
+              </button>
+              {availableMonths.map((mk) => (
+                <button
+                  key={mk}
+                  type="button"
+                  className={monthFilter === mk ? 'btn-gold' : 'btn-ghost'}
+                  style={{ padding: '0.38rem 0.75rem', fontSize: '0.76rem' }}
+                  onClick={() => setMonthFilter(mk)}
+                >
+                  {getMonthLabel(mk)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
