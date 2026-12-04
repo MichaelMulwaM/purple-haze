@@ -47,13 +47,13 @@ function SignInPage({
 
     if (inviteCode.trim().toUpperCase() !== BUILDING_INVITE_CODE) {
       setError(
-        `Invalid Purple Haze building invite code. Try "${BUILDING_INVITE_CODE}".`
+        `Invalid building invite code. Use "${BUILDING_INVITE_CODE}" to register a resident account.`
       );
       return;
     }
 
-    if (!fullName.trim() || !email.trim() || !phone.trim() || !unit.trim()) {
-      setError('Please fill in all resident registration fields.');
+    if (!fullName.trim() || !email.trim() || !phone.trim() || !unit.trim() || !password.trim()) {
+      setError('Please complete all fields including your phone number.');
       return;
     }
 
@@ -61,12 +61,12 @@ function SignInPage({
       (acc) => acc.email.toLowerCase() === email.trim().toLowerCase()
     );
     if (exists) {
-      setError('An account with this email already exists. Please sign in.');
+      setError('An account with this email already exists. Switch to Sign In.');
       return;
     }
 
     const newResident = {
-      id: `USR-${Date.now()}`,
+      id: `RES-${Math.floor(1000 + Math.random() * 9000)}`,
       name: fullName.trim(),
       email: email.trim(),
       phone: phone.trim(),
@@ -75,7 +75,7 @@ function SignInPage({
       status: 'active',
     };
 
-    onRegisterResident(newResident);
+    onRegisterResident && onRegisterResident(newResident);
   };
 
   return (
