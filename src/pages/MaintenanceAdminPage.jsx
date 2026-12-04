@@ -251,3 +251,71 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
                   marginBottom: '0.5rem',
                 }}
               ></div>
+
+              <span className="ph-label" style={{ margin: 0 }}>
+                  ATTACHED PHOTO
+                </span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                  {selectedTicket.photoName || 'No photo attached'}
+                </span>
+              </div>
+
+              {selectedTicket.photoUrl ? (
+                <div
+                  style={{
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    border: '1px solid var(--border-subtle)',
+                    background: 'var(--bg-canvas)',
+                  }}
+                >
+                  <img
+                    src={selectedTicket.photoUrl}
+                    alt={selectedTicket.title}
+                    style={{
+                      width: '100%',
+                      maxHeight: showFullPhoto ? 'none' : '300px',
+                      objectFit: 'cover',
+                      display: 'block',
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      padding: '0.65rem 0.9rem',
+                      background: 'rgba(9, 11, 16, 0.85)',
+                    }}
+                  >
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                      {selectedTicket.photoName}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-gold"
+                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.74rem' }}
+                      onClick={() => setShowFullPhoto((prev) => !prev)}
+                    >
+                      {showFullPhoto ? 'Collapse Photo' : 'View Full Photo'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    padding: '1rem',
+                    borderRadius: '10px',
+                    background: 'var(--bg-canvas)',
+                    border: '1px dashed var(--border-subtle)',
+                    fontSize: '0.82rem',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {selectedTicket.photoName
+                    ? `Photo attachment recorded (${selectedTicket.photoName}).`
+                    : 'No photo was uploaded for this ticket.'}
+                </div>
+              )}
+            </div>
