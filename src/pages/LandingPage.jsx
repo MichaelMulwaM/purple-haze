@@ -15,9 +15,21 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
   const [photoUrl, setPhotoUrl] = useState('');
   const [submittedTicket, setSubmittedTicket] = useState(null);
 
-  const handlePhotoChange = (e) => {
+  const handleVisitorPhotoChange = (e) => {
     const file = e.target.files?.[0];
-    setPhotoName(file ? file.name : '');
+    if (!file) {
+      setPhotoName('');
+      setPhotoUrl('');
+      return;
+    }
+    setPhotoName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setPhotoUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e) => {
