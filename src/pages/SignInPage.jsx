@@ -1,9 +1,35 @@
 import React, { useState } from 'react';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signOut,
+} from 'firebase/auth';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from '../firebase/config';
 
 const BUILDING_INVITE_CODE = 'PH-KILELESHWA-2026';
 
+function mapFirebaseAuthError(err) {
+  switch (err?.code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Invalid email or password. Check your details or use "Resident Sign Up" to register.';
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Switch to Sign In.';
+    case 'auth/weak-password':
+      return 'Password must be at least 6 characters long.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/too-many-requests':
+      return 'Too many failed attempts. Please wait a moment and try again.';
+    default:
+      return err?.message || 'Authentication failed. Please try again.';
+  }
+}
+
 function SignInPage({
-  accounts = [],
   onLoginSuccess,
   onRegisterResident,
   onBackToLanding,
@@ -17,33 +43,55 @@ function SignInPage({
   const [unit, setUnit] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [error, setError] = useState('');
+  const [infoMessage, setInfoMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSignInSubmit = (e) => {
+  const handleSignInSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setInfoMessage('');
+    setSubmitting(true);
 
-    const matched = accounts.find(
-      (acc) => acc.email.toLowerCase() === email.trim().toLowerCase()
-    );
-
-    if (!matched) {
-      setError(
-        'No account found with that email. Switch to "Resident Sign Up" to create a resident account, or have the Super Admin create an Admin account.'
+    try {
+      const cred = await signInWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password
       );
-      return;
-    }
+      const userSnap = await getDoc(doc(db, 'users', cred.user.uid));
 
-    if (matched.status === 'suspended') {
-      setError('This account is currently suspended.');
-      return;
-    }
+      if (!userSnap.exists()) {
+        await signOut(auth);
+        setError(
+          'Your login exists, but no Purple Haze profile was found. Ask the Super Admin to finish provisioning your account.'
+        );
+        setSubmitting(false);
+        return;
+      }
 
-    onLoginSuccess && onLoginSuccess(matched);
+      const profile = { id: cred.user.uid, ...userSnap.data() };
+
+      if (profile.status === 'suspended') {
+        await signOut(auth);
+        setError('This account is currently suspended. Contact property management.');
+        setSubmitting(false);
+        return;
+      }
+
+      if (onLoginSuccess) {
+        onLoginSuccess(profile);
+      }
+    } catch (err) {
+      setError(mapFirebaseAuthError(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleSignUpSubmit = (e) => {
+  const handleSignUpSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setInfoMessage('');
 
     if (inviteCode.trim().toUpperCase() !== BUILDING_INVITE_CODE) {
       setError(
@@ -52,30 +100,75 @@ function SignInPage({
       return;
     }
 
-    if (!fullName.trim() || !email.trim() || !phone.trim() || !unit.trim() || !password.trim()) {
+    if (
+      !fullName.trim() ||
+      !email.trim() ||
+      !phone.trim() ||
+      !unit.trim() ||
+      !password.trim()
+    ) {
       setError('Please complete all fields including your phone number.');
       return;
     }
 
-    const exists = accounts.some(
-      (acc) => acc.email.toLowerCase() === email.trim().toLowerCase()
-    );
-    if (exists) {
-      setError('An account with this email already exists. Switch to Sign In.');
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters long.');
       return;
     }
 
-    const newResident = {
-      id: `RES-${Math.floor(1000 + Math.random() * 9000)}`,
-      name: fullName.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      unit: unit.trim(),
-      role: 'resident',
-      status: 'active',
-    };
+    setSubmitting(true);
+    try {
+      const cred = await createUserWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password
+      );
 
-    onRegisterResident && onRegisterResident(newResident);
+      const newResident = {
+        id: cred.user.uid,
+        name: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        unit: unit.trim(),
+        role: 'resident',
+        status: 'active',
+      };
+
+      await setDoc(doc(db, 'users', cred.user.uid), {
+        ...newResident,
+        createdAt: serverTimestamp(),
+      });
+
+      if (onRegisterResident) {
+        onRegisterResident(newResident);
+      } else if (onLoginSuccess) {
+        onLoginSuccess(newResident);
+      }
+    } catch (err) {
+      setError(mapFirebaseAuthError(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError('');
+    setInfoMessage('');
+
+    if (!email.trim()) {
+      setError('Enter your registered email address first, then click Forgot Password.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      setInfoMessage(`Password reset link sent to ${email.trim()}. Check your inbox.`);
+    } catch (err) {
+      setError(mapFirebaseAuthError(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -127,7 +220,7 @@ function SignInPage({
             }}
           >
             {mode === 'signin'
-              ? 'Sign in with a registered Resident or Admin account created in the portal.'
+              ? 'Sign in with a registered Resident or Admin account.'
               : 'Register a resident account with your phone number, apartment unit, and building invite code.'}
           </p>
 
@@ -150,6 +243,7 @@ function SignInPage({
               onClick={() => {
                 setMode('signin');
                 setError('');
+                setInfoMessage('');
               }}
             >
               Sign In
@@ -161,6 +255,7 @@ function SignInPage({
               onClick={() => {
                 setMode('signup');
                 setError('');
+                setInfoMessage('');
               }}
             >
               Resident Sign Up
@@ -180,6 +275,22 @@ function SignInPage({
               }}
             >
               {error}
+            </div>
+          )}
+
+          {infoMessage && (
+            <div
+              style={{
+                padding: '0.75rem 0.9rem',
+                borderRadius: '8px',
+                border: '1px solid rgba(52, 211, 153, 0.35)',
+                background: 'rgba(16, 185, 129, 0.1)',
+                color: '#6EE7B7',
+                fontSize: '0.82rem',
+                marginBottom: '1rem',
+              }}
+            >
+              {infoMessage}
             </div>
           )}
 
@@ -204,9 +315,34 @@ function SignInPage({
               </div>
 
               <div>
-                <label className="ph-label" htmlFor="login-password">
-                  PASSWORD
-                </label>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <label className="ph-label" htmlFor="login-password">
+                    PASSWORD
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={submitting}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      color: 'var(--accent-gold)',
+                      cursor: 'pointer',
+                      marginBottom: '0.35rem',
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <input
                   id="login-password"
                   type="password"
@@ -218,8 +354,13 @@ function SignInPage({
                 />
               </div>
 
-              <button type="submit" className="btn-gold" style={{ width: '100%' }}>
-                Sign In
+              <button
+                type="submit"
+                className="btn-gold"
+                style={{ width: '100%' }}
+                disabled={submitting}
+              >
+                {submitting ? 'Signing In...' : 'Sign In'}
               </button>
             </form>
           ) : (
@@ -319,7 +460,7 @@ function SignInPage({
 
                 <div>
                   <label className="ph-label" htmlFor="reg-pass">
-                    PASSWORD
+                    PASSWORD (MIN 6 CHARS)
                   </label>
                   <input
                     id="reg-pass"
@@ -333,8 +474,13 @@ function SignInPage({
                 </div>
               </div>
 
-              <button type="submit" className="btn-gold" style={{ width: '100%' }}>
-                Create Resident Account
+              <button
+                type="submit"
+                className="btn-gold"
+                style={{ width: '100%' }}
+                disabled={submitting}
+              >
+                {submitting ? 'Creating Account...' : 'Create Resident Account'}
               </button>
             </form>
           )}
