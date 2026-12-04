@@ -332,3 +332,84 @@ function SuperAdminLogsPage({
             </button>
           </div>
         </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+            gap: '1rem',
+            marginBottom: '1.4rem',
+          }}
+        >
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              PERIOD SUBMISSIONS
+            </div>
+            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+              {filteredLogs.length}{' '}
+              <span style={{ fontSize: '0.76rem', color: 'var(--accent-gold)', fontWeight: 600 }}>
+                Records
+              </span>
+            </div>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              RESOLVED RATE
+            </div>
+            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+              78.5%{' '}
+              <span style={{ fontSize: '0.76rem', color: '#34D399', fontWeight: 600 }}>
+                +4.2% vs Nov
+              </span>
+            </div>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              AVG TURNAROUND
+            </div>
+            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+              3.8h{' '}
+              <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                Target {'<'} 5h
+              </span>
+            </div>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              URGENT PENDING
+            </div>
+            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+              {
+                tickets.filter(
+                  (t) => t.urgency === 'Emergency' || t.urgency === 'High'
+                ).length
+              }{' '}
+              <span style={{ fontSize: '0.76rem', color: '#F87171', fontWeight: 600 }}>
+                Priority items
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="ph-card" style={{ padding: '1.35rem', marginBottom: '1.4rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              marginBottom: '1rem',
+            }}
+          >
+            <div
+              style={{
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                letterSpacing: '0.07em',
+                color: 'var(--accent-gold)',
+              }}
+            ></div>
