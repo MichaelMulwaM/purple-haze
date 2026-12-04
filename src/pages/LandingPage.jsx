@@ -12,6 +12,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
   const [description, setDescription] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [photoName, setPhotoName] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [submittedTicket, setSubmittedTicket] = useState(null);
 
   const handlePhotoChange = (e) => {
