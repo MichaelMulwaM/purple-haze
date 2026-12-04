@@ -123,3 +123,87 @@ function MaintenanceAdminPage({ tickets = [], onUpdateTicket, onOpenMonthlyLogs 
                 ({getMonthLabel(selectedTicket.monthKey)})
               </span>
             </button>
+
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.09em',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              ● TICKET #{selectedTicket.id}
+            </span>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.65rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                marginBottom: '0.65rem',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '1.15rem',
+                    fontWeight: 800,
+                    color: 'var(--accent-gold)',
+                  }}
+                >
+                  {selectedTicket.id}
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.06em',
+                    padding: '0.25rem 0.6rem',
+                    borderRadius: '999px',
+                    background: 'rgba(139, 92, 246, 0.16)',
+                    color: '#C4B5FD',
+                    border: '1px solid rgba(139, 92, 246, 0.3)',
+                  }}
+                >
+                  ● {selectedTicket.unit || selectedTicket.zone}
+                </span>
+                <UrgencyBadge urgency={selectedTicket.urgency} />
+              </div>
+
+              <StatusBadge status={selectedTicket.status} />
+            </div>
+
+            <h1
+              style={{
+                margin: '0 0 1.2rem',
+                fontSize: 'clamp(1.35rem, 3vw, 1.7rem)',
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              {selectedTicket.title}
+            </h1>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                gap: '0.85rem',
+                padding: '0.95rem 1.1rem',
+                borderRadius: '10px',
+                background: 'var(--bg-canvas)',
+                border: '1px solid var(--border-subtle)',
+                marginBottom: '1.35rem',
+              }}
+            ></div>
