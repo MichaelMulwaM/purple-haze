@@ -474,3 +474,182 @@ function SuperAdminLogsPage({
               Reset Filters
             </button>
           </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table
+              className="ph-table"
+              style={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                textAlign: 'left',
+              }}
+            >
+              <thead>
+                <tr
+                  style={{
+                    borderBottom: '1px solid var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                    fontSize: '0.72rem',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  <th>ID</th>
+                  <th>Zone / Unit</th>
+                  <th>Issue Summary</th>
+                  <th>Urgency</th>
+                  <th>Status</th>
+                  <th>Date Submitted</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredLogs.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      style={{ padding: '1.2rem', color: 'var(--text-secondary)' }}
+                    >
+                      No records found for this month/filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredLogs.map((t) => (
+                    <tr
+                      key={t.id}
+                      onClick={() => setInspectedTicket(t)}
+                      style={{
+                        borderBottom: '1px solid var(--border-subtle)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <td
+                        style={{
+                          fontWeight: 700,
+                          color: 'var(--accent-gold)',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        #{t.id}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{t.unit || t.zone}</td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>
+                          {t.title}{' '}
+                          {(t.photoUrl || t.photoName) && (
+                            <span
+                              style={{
+                                fontSize: '0.72rem',
+                                color: 'var(--accent-gold)',
+                                marginLeft: '0.35rem',
+                              }}
+                            >
+                              [Photo]
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                          {t.zone}
+                        </div>
+                      </td>
+                      <td>
+                        <UrgencyBadge urgency={t.urgency} />
+                      </td>
+                      <td>
+                        <StatusBadge status={t.status} />
+                      </td>
+                      <td
+                        style={{
+                          color: 'var(--text-secondary)',
+                          whiteSpace: 'nowrap',
+                          fontSize: '0.78rem',
+                        }}
+                      >
+                        {t.createdAt}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: '1.2rem',
+          }}
+        >
+          <div className="ph-card" style={{ padding: '1.35rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '1rem' }}>Issue Distribution</div>
+            <div
+              style={{
+                fontSize: '0.8rem',
+                color: 'var(--text-secondary)',
+                marginBottom: '1rem',
+              }}
+            >
+              Category breakdown across Purple Haze
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
+              <svg
+                width="144"
+                height="144"
+                viewBox="0 0 144 144"
+                aria-label="Issue Distribution Donut Chart"
+              >
+                <circle
+                  cx="72"
+                  cy="72"
+                  r={radius}
+                  fill="none"
+                  stroke="rgba(255,255,255,0.06)"
+                  strokeWidth="16"
+                />
+                <circle
+                  cx="72"
+                  cy="72"
+                  r={radius}
+                  fill="none"
+                  stroke="#D4AF37"
+                  strokeWidth="16"
+                  strokeDasharray={`${seg1} ${circumference}`}
+                  strokeDashoffset="0"
+                  transform="rotate(-90 72 72)"
+                />
+                <circle
+                  cx="72"
+                  cy="72"
+                  r={radius}
+                  fill="none"
+                  stroke="#A78BFA"
+                  strokeWidth="16"
+                  strokeDasharray={`${seg2} ${circumference}`}
+                  strokeDashoffset={`${-seg1}`}
+                  transform="rotate(-90 72 72)"
+                />
+                <circle
+                  cx="72"
+                  cy="72"
+                  r={radius}
+                  fill="none"
+                  stroke="#F59E0B"
+                  strokeWidth="16"
+                  strokeDasharray={`${seg3} ${circumference}`}
+                  strokeDashoffset={`${-(seg1 + seg2)}`}
+                  transform="rotate(-90 72 72)"
+                />
+                <circle
+                  cx="72"
+                  cy="72"
+                  r={radius}
+                  fill="none"
+                  stroke="#64748B"
+                  strokeWidth="16"
+                  strokeDasharray={`${seg4} ${circumference}`}
+                  strokeDashoffset={`${-(seg1 + seg2 + seg3)}`}
+                  transform="rotate(-90 72 72)"
+                />
+              </svg>
+            </div>
