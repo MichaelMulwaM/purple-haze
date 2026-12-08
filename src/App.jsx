@@ -281,6 +281,14 @@ export function App() {
     }
   };
 
+  const handleDeleteResidentAccount = async (accountId) => {
+    try {
+      await deleteDoc(doc(db, 'users', accountId));
+    } catch (err) {
+      console.error('Failed to remove resident account:', err);
+    }
+  };
+
   // Role-locked navigation (signed-in users stay inside their active portal)
   let navItems = [];
   if (!currentUser) {
