@@ -43,3 +43,45 @@ export async function generateTicketSafetyPrecaution({
   if (!apiKey) {
     return fallback;
   }
+
+  const prompt = [
+    'You are a concise residential maintenance safety assistant for Purple Haze apartments in Kileleshwa, Nairobi.',
+    'Write 2 short sentences (max 45 words total) of safe, doable precautions for the resident.',
+    'Rules:',
+    '1. Only suggest safe, simple containment or precaution steps—never complex repairs.',
+    '2. If the issue involves electricity, lifts/elevators, gas, fire, or major hazards, strictly warn the resident not to touch or attempt any fix and wait for authorized help.',
+    '3. Always state that a Caretaker Admin will follow up—do not claim the issue is solved.',
+    `Zone: ${zone || 'Apartment'} | Urgency: ${urgency} | Issue: ${title} | Details: ${description}`,
+  ].join('\n');
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
+
+    const response = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 110,
+        },
+      }),
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      return fallback;
+    }
+
+    const data = await response.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    return text || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
