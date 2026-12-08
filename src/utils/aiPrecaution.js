@@ -85,3 +85,13 @@ export async function generateTicketSafetyPrecaution({
   }
 }
 
+export function getTicketPrecaution(ticket) {
+  if (ticket?.aiAdvice && typeof ticket.aiAdvice === 'string') {
+    return ticket.aiAdvice;
+  }
+  return buildLocalSafetyPrecaution({
+    title: ticket?.title || '',
+    description: ticket?.description || '',
+    zone: ticket?.zone || '',
+  });
+}
