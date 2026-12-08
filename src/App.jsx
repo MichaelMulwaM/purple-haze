@@ -437,6 +437,7 @@ export function App() {
               accounts={accounts}
               onCreateAdminAccount={handleCreateAdminAccount}
               onToggleAccountStatus={handleToggleAccountStatus}
+              onDeleteResidentAccount={handleDeleteResidentAccount}
               onOpenLogs={() => {
                 setCurrentView('super_logs');
                 scrollToTop();
