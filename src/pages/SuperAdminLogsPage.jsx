@@ -9,6 +9,14 @@ const MONTH_TABS = [
   { key: 'older', label: 'OLDER MONTHS' },
 ];
 
+function formatReporterLabel(ticket) {
+  if (ticket.source === 'Visitor') {
+    return ticket.submittedBy || 'Anonymous Visitor';
+  }
+  const name = ticket.submittedBy || 'Resident';
+  return ticket.unit ? `${name} (${ticket.unit})` : name;
+}
+
 function SuperAdminLogsPage({
   tickets = [],
   accounts = [],
@@ -16,6 +24,7 @@ function SuperAdminLogsPage({
   onBackToOverview,
 }) {
   const [activeMonth, setActiveMonth] = useState('2026-12');
+  const [sourceFilter, setSourceFilter] = useState('All'); // 'All' | 'Resident' | 'Visitor'
   const [zoneFilter, setZoneFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -38,15 +47,20 @@ function SuperAdminLogsPage({
   });
 
   const filteredLogs = monthFiltered.filter((t) => {
+    const tSource = t.source || 'Resident';
+    const matchesSource = sourceFilter === 'All' || tSource === sourceFilter;
     const matchesZone = zoneFilter === 'All' || t.zone === zoneFilter;
     const matchesStatus = statusFilter === 'All' || t.status === statusFilter;
     const q = search.trim().toLowerCase();
     const matchesSearch =
       !q ||
-      t.title.toLowerCase().includes(q) ||
-      t.id.toLowerCase().includes(q) ||
-      (t.unit && t.unit.toLowerCase().includes(q));
-    return matchesZone && matchesStatus && matchesSearch;
+      (t.title || '').toLowerCase().includes(q) ||
+      (t.id || '').toLowerCase().includes(q) ||
+      (t.unit || '').toLowerCase().includes(q) ||
+      (t.submittedBy || '').toLowerCase().includes(q) ||
+      (t.submittedByEmail || '').toLowerCase().includes(q) ||
+      (t.contactPhone || '').toLowerCase().includes(q);
+    return matchesSource && matchesZone && matchesStatus && matchesSearch;
   });
 
   const handleCreateAdmin = (e) => {
@@ -85,9 +99,24 @@ function SuperAdminLogsPage({
   };
 
   const handleExportCsv = () => {
-    const headers = ['ID', 'Zone', 'Unit', 'Issue', 'Urgency', 'Status', 'Phone', 'Month'];
+    const headers = [
+      'ID',
+      'Source',
+      'Reported By',
+      'Email',
+      'Zone',
+      'Unit',
+      'Issue',
+      'Urgency',
+      'Status',
+      'Phone',
+      'Month',
+    ];
     const rows = filteredLogs.map((t) => [
       t.id,
+      t.source || 'Resident',
+      `"${(t.submittedBy || 'Resident').replace(/"/g, '""')}"`,
+      `"${(t.submittedByEmail || '').replace(/"/g, '""')}"`,
       `"${(t.zone || '').replace(/"/g, '""')}"`,
       `"${(t.unit || '').replace(/"/g, '""')}"`,
       `"${(t.title || '').replace(/"/g, '""')}"`,
@@ -108,6 +137,7 @@ function SuperAdminLogsPage({
   };
 
   if (inspectedTicket) {
+    const isVisitor = inspectedTicket.source === 'Visitor';
     return (
       <section style={{ padding: '1.75rem 0 3.25rem' }}>
         <div className="ph-container" style={{ maxWidth: '880px' }}>
@@ -165,9 +195,34 @@ function SuperAdminLogsPage({
                 marginBottom: '0.6rem',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                  flexWrap: 'wrap',
+                }}
+              >
                 <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
                   {inspectedTicket.id}
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.06em',
+                    padding: '0.25rem 0.6rem',
+                    borderRadius: '999px',
+                    background: isVisitor
+                      ? 'rgba(212, 175, 55, 0.14)'
+                      : 'rgba(139, 92, 246, 0.16)',
+                    color: isVisitor ? 'var(--accent-gold)' : '#C4B5FD',
+                    border: isVisitor
+                      ? '1px solid rgba(212, 175, 55, 0.35)'
+                      : '1px solid rgba(139, 92, 246, 0.3)',
+                  }}
+                >
+                  {isVisitor ? 'VISITOR' : 'RESIDENT'}
                 </span>
                 <UrgencyBadge urgency={inspectedTicket.urgency} />
               </div>
@@ -179,10 +234,23 @@ function SuperAdminLogsPage({
             </h1>
 
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '1.2rem' }}>
-              {inspectedTicket.zone} • {inspectedTicket.unit} • Phone:{' '}
+              Reported by:{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>
+                {formatReporterLabel(inspectedTicket)}
+              </strong>{' '}
+              • {inspectedTicket.zone} • {inspectedTicket.unit} • Phone:{' '}
               <strong style={{ color: 'var(--text-primary)' }}>
                 {inspectedTicket.contactPhone || 'Not provided'}
               </strong>
+              {inspectedTicket.submittedByEmail && (
+                <>
+                  {' '}
+                  • Email:{' '}
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    {inspectedTicket.submittedByEmail}
+                  </strong>
+                </>
+              )}
             </div>
 
             {inspectedTicket.photoUrl && (
@@ -321,7 +389,7 @@ function SuperAdminLogsPage({
                 color: 'var(--text-secondary)',
               }}
             >
-              Full chronological record of all apartment and shared facility maintenance requests across Purple Haze.
+              Full chronological record of all resident and visitor maintenance requests across Purple Haze.
             </p>
           </div>
 
@@ -333,7 +401,7 @@ function SuperAdminLogsPage({
                 style={{ padding: '0.55rem 0.95rem', fontSize: '0.82rem' }}
                 onClick={onBackToOverview}
               >
-                ← Admin Console
+                ← Executive Overview
               </button>
             )}
             <button
@@ -445,14 +513,30 @@ function SuperAdminLogsPage({
             </div>
           </div>
 
-          <div className="ph-filter-grid-4">
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gap: '0.65rem',
+              marginBottom: '1rem',
+            }}
+          >
             <input
               type="text"
               className="ph-input"
-              placeholder="Search all records by keyword, unit, or ID..."
+              placeholder="Search resident, unit, ID, or issue..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+            <select
+              className="ph-input"
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+            >
+              <option value="All">All Sources (Residents & Visitors)</option>
+              <option value="Resident">Resident Tickets</option>
+              <option value="Visitor">Visitor Reports</option>
+            </select>
             <select
               className="ph-input"
               value={zoneFilter}
@@ -480,6 +564,7 @@ function SuperAdminLogsPage({
               className="btn-ghost"
               onClick={() => {
                 setSearch('');
+                setSourceFilter('All');
                 setZoneFilter('All');
                 setStatusFilter('All');
               }}
@@ -507,7 +592,8 @@ function SuperAdminLogsPage({
                   }}
                 >
                   <th>ID</th>
-                  <th>Zone / Unit</th>
+                  <th>Source</th>
+                  <th>Reported By / Unit</th>
                   <th>Issue Summary</th>
                   <th>Urgency</th>
                   <th>Status</th>
@@ -518,68 +604,98 @@ function SuperAdminLogsPage({
                 {filteredLogs.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       style={{ padding: '1.2rem', color: 'var(--text-secondary)' }}
                     >
                       No records found for this month/filter.
                     </td>
                   </tr>
                 ) : (
-                  filteredLogs.map((t) => (
-                    <tr
-                      key={t.id}
-                      onClick={() => setInspectedTicket(t)}
-                      style={{
-                        borderBottom: '1px solid var(--border-subtle)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <td
+                  filteredLogs.map((t) => {
+                    const isVisitor = t.source === 'Visitor';
+                    return (
+                      <tr
+                        key={t.id}
+                        onClick={() => setInspectedTicket(t)}
                         style={{
-                          fontWeight: 700,
-                          color: 'var(--accent-gold)',
-                          whiteSpace: 'nowrap',
+                          borderBottom: '1px solid var(--border-subtle)',
+                          cursor: 'pointer',
                         }}
                       >
-                        #{t.id}
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{t.unit || t.zone}</td>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>
-                          {t.title}{' '}
-                          {(t.photoUrl || t.photoName) && (
-                            <span
-                              style={{
-                                fontSize: '0.72rem',
-                                color: 'var(--accent-gold)',
-                                marginLeft: '0.35rem',
-                              }}
-                            >
-                              [Photo]
-                            </span>
-                          )}
-                        </div>
-                        <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                          {t.zone}
-                        </div>
-                      </td>
-                      <td>
-                        <UrgencyBadge urgency={t.urgency} />
-                      </td>
-                      <td>
-                        <StatusBadge status={t.status} />
-                      </td>
-                      <td
-                        style={{
-                          color: 'var(--text-secondary)',
-                          whiteSpace: 'nowrap',
-                          fontSize: '0.78rem',
-                        }}
-                      >
-                        {t.createdAt}
-                      </td>
-                    </tr>
-                  ))
+                        <td
+                          style={{
+                            fontWeight: 700,
+                            color: 'var(--accent-gold)',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          #{t.id}
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              letterSpacing: '0.04em',
+                              padding: '0.2rem 0.5rem',
+                              borderRadius: '999px',
+                              background: isVisitor
+                                ? 'rgba(212, 175, 55, 0.14)'
+                                : 'rgba(139, 92, 246, 0.14)',
+                              color: isVisitor ? 'var(--accent-gold)' : '#C4B5FD',
+                              border: isVisitor
+                                ? '1px solid rgba(212, 175, 55, 0.35)'
+                                : '1px solid rgba(139, 92, 246, 0.3)',
+                            }}
+                          >
+                            {isVisitor ? 'Visitor' : 'Resident'}
+                          </span>
+                        </td>
+                        <td>
+                          <div style={{ fontWeight: 600, fontSize: '0.84rem' }}>
+                            {t.submittedBy || 'Resident'}
+                          </div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                            {t.unit || t.zone}
+                          </div>
+                        </td>
+                        <td>
+                          <div style={{ fontWeight: 600 }}>
+                            {t.title}{' '}
+                            {(t.photoUrl || t.photoName) && (
+                              <span
+                                style={{
+                                  fontSize: '0.72rem',
+                                  color: 'var(--accent-gold)',
+                                  marginLeft: '0.35rem',
+                                }}
+                              >
+                                [Photo]
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                            {t.zone}
+                          </div>
+                        </td>
+                        <td>
+                          <UrgencyBadge urgency={t.urgency} />
+                        </td>
+                        <td>
+                          <StatusBadge status={t.status} />
+                        </td>
+                        <td
+                          style={{
+                            color: 'var(--text-secondary)',
+                            whiteSpace: 'nowrap',
+                            fontSize: '0.78rem',
+                          }}
+                        >
+                          {t.createdAt}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
