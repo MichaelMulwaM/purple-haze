@@ -30,3 +30,16 @@ function buildLocalSafetyPrecaution({ title = '', description = '', zone = '' })
     'Please wait for our Caretaker Admin, who will review your ticket and follow up directly.'
   );
 }
+
+export async function generateTicketSafetyPrecaution({
+  title = '',
+  description = '',
+  zone = '',
+  urgency = 'Medium',
+}) {
+  const fallback = buildLocalSafetyPrecaution({ title, description, zone });
+  const apiKey = import.meta.env?.VITE_GEMINI_API_KEY;
+
+  if (!apiKey) {
+    return fallback;
+  }
