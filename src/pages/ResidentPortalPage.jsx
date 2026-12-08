@@ -33,7 +33,7 @@ function ResidentPortalPage({
   const [contactPhone, setContactPhone] = useState(currentUser?.phone || '');
   const [photoName, setPhotoName] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
-  const [createdBanner, setCreatedBanner] = useState(null);
+  const [purpleAiModalTicket, setPurpleAiModalTicket] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [followUpDrafts, setFollowUpDrafts] = useState({});
@@ -123,7 +123,7 @@ function ResidentPortalPage({
       if (onCreateTicket) {
         await onCreateTicket(newTicket);
       }
-      setCreatedBanner(newTicket);
+      setPurpleAiModalTicket(newTicket);
       setTitle('');
       setDescription('');
       setPhotoName('');
@@ -353,7 +353,7 @@ function ResidentPortalPage({
               }}
             >
               <strong style={{ color: 'var(--accent-gold)' }}>
-                Smart Safety Precaution:
+                Purple AI — Safety Precaution:
               </strong>{' '}
               {precautionText}
             </div>
@@ -472,20 +472,182 @@ function ResidentPortalPage({
           </div>
         </div>
 
-        {createdBanner && (
+        {/* Purple AI Popup Modal after Ticket Submission */}
+        {purpleAiModalTicket && (
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="purple-ai-modal-title"
+            onClick={() => setPurpleAiModalTicket(null)}
             style={{
-              padding: '0.85rem 1rem',
-              borderRadius: '10px',
-              border: '1px solid rgba(212, 175, 55, 0.45)',
-              background: 'rgba(212, 175, 55, 0.1)',
-              marginBottom: '1.25rem',
-              fontSize: '0.86rem',
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1000,
+              backgroundColor: 'rgba(6, 8, 14, 0.78)',
+              backdropFilter: 'blur(6px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '1rem',
             }}
           >
-            <strong>Ticket {createdBanner.id} logged:</strong>{' '}
-            {createdBanner.title} ({createdBanner.zone}) is now marked{' '}
-            <strong>Pending</strong>.
+            <div
+              className="ph-card"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: '520px',
+                padding: '1.65rem',
+                border: '1px solid rgba(212, 175, 55, 0.45)',
+                boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.75rem',
+                  marginBottom: '0.85rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '0.25rem 0.65rem',
+                      borderRadius: '999px',
+                      fontSize: '0.72rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.07em',
+                      background: 'rgba(139, 92, 246, 0.18)',
+                      color: '#C4B5FD',
+                      border: '1px solid rgba(139, 92, 246, 0.4)',
+                    }}
+                  >
+                    ✦ PURPLE AI
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      color: 'var(--accent-gold)',
+                    }}
+                  >
+                    {purpleAiModalTicket.id} • LOGGED
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPurpleAiModalTicket(null)}
+                  aria-label="Close Purple AI popup"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--text-secondary)',
+                    fontSize: '1.15rem',
+                    lineHeight: 1,
+                    cursor: 'pointer',
+                    padding: '0.2rem 0.4rem',
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <h2
+                id="purple-ai-modal-title"
+                style={{
+                  margin: '0 0 0.35rem',
+                  fontSize: '1.25rem',
+                  fontWeight: 700,
+                }}
+              >
+                {purpleAiModalTicket.title}
+              </h2>
+
+              <div
+                style={{
+                  fontSize: '0.8rem',
+                  color: 'var(--text-secondary)',
+                  marginBottom: '1.1rem',
+                }}
+              >
+                {purpleAiModalTicket.zone} • {purpleAiModalTicket.unit} • Status:{' '}
+                <strong style={{ color: 'var(--accent-gold)' }}>Pending</strong>
+              </div>
+
+              <div
+                style={{
+                  padding: '0.95rem 1.05rem',
+                  borderRadius: '10px',
+                  background: 'rgba(212, 175, 55, 0.07)',
+                  border: '1px solid rgba(212, 175, 55, 0.32)',
+                  marginBottom: '1.25rem',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    letterSpacing: '0.08em',
+                    color: 'var(--accent-gold)',
+                    marginBottom: '0.4rem',
+                  }}
+                >
+                  PURPLE AI SAFETY PRECAUTION
+                </div>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '0.88rem',
+                    lineHeight: 1.55,
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {purpleAiModalTicket.aiAdvice ||
+                    getTicketPrecaution(purpleAiModalTicket)}
+                </p>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '0.6rem',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ padding: '0.52rem 0.95rem', fontSize: '0.82rem' }}
+                  onClick={() => {
+                    const ticketId = purpleAiModalTicket.id;
+                    setPurpleAiModalTicket(null);
+                    setActiveTab('requests');
+                    setSelectedTicketId(ticketId);
+                  }}
+                >
+                  View Full Ticket
+                </button>
+                <button
+                  type="button"
+                  className="btn-gold"
+                  style={{ padding: '0.52rem 1rem', fontSize: '0.82rem' }}
+                  onClick={() => {
+                    setPurpleAiModalTicket(null);
+                    setSelectedTicketId(null);
+                    setActiveTab('requests');
+                  }}
+                >
+                  Go to My Tickets
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -633,7 +795,7 @@ function ResidentPortalPage({
               >
                 <button type="submit" className="btn-gold" disabled={isSubmitting}>
                   {isSubmitting
-                    ? 'Submitting & Checking Precaution...'
+                    ? 'Purple AI Checking Precaution...'
                     : 'Submit Maintenance Request'}
                 </button>
                 <button
