@@ -437,10 +437,6 @@ export function App() {
               currentUser={currentUser}
               tickets={tickets}
               onUpdateTicket={handleUpdateTicket}
-              onOpenMonthlyLogs={() => {
-                setCurrentView('super_logs');
-                scrollToTop();
-              }}
             />
           )}
 
