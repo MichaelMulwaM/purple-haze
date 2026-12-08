@@ -40,7 +40,7 @@ function SignInPage({
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [unit, setUnit] = useState('');
+  const [unitNumber, setUnitNumber] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
@@ -100,14 +100,16 @@ function SignInPage({
       return;
     }
 
+    const cleanedDigits = unitNumber.replace(/\D/g, '');
+
     if (
       !fullName.trim() ||
       !email.trim() ||
       !phone.trim() ||
-      !unit.trim() ||
+      !cleanedDigits ||
       !password.trim()
     ) {
-      setError('Please complete all fields including your phone number.');
+      setError('Please complete all fields including your apartment number.');
       return;
     }
 
@@ -115,6 +117,8 @@ function SignInPage({
       setError('Password must be at least 6 characters long.');
       return;
     }
+
+    const formattedUnit = `Apt A-${cleanedDigits.padStart(3, '0')}`;
 
     setSubmitting(true);
     try {
@@ -129,7 +133,7 @@ function SignInPage({
         name: fullName.trim(),
         email: email.trim().toLowerCase(),
         phone: phone.trim(),
-        unit: unit.trim(),
+        unit: formattedUnit,
         role: 'resident',
         status: 'active',
       };
@@ -409,15 +413,48 @@ function SignInPage({
                   <label className="ph-label" htmlFor="reg-unit">
                     APARTMENT / UNIT
                   </label>
-                  <input
-                    id="reg-unit"
-                    type="text"
-                    className="ph-input"
-                    placeholder="e.g., Apt B-402"
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                    required
-                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      borderRadius: '10px',
+                      border: '1px solid var(--border-subtle)',
+                      background: 'var(--bg-canvas)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <span
+                      style={{
+                        padding: '0 0.65rem',
+                        fontSize: '0.84rem',
+                        fontWeight: 700,
+                        color: 'var(--accent-gold)',
+                        borderRight: '1px solid var(--border-subtle)',
+                        whiteSpace: 'nowrap',
+                        userSelect: 'none',
+                      }}
+                    >
+                      Apt A-
+                    </span>
+                    <input
+                      id="reg-unit"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={3}
+                      className="ph-input"
+                      style={{
+                        border: 'none',
+                        borderRadius: 0,
+                        boxShadow: 'none',
+                      }}
+                      placeholder="001"
+                      value={unitNumber}
+                      onChange={(e) =>
+                        setUnitNumber(e.target.value.replace(/\D/g, '').slice(0, 3))
+                      }
+                      required
+                    />
+                  </div>
                 </div>
               </div>
 
