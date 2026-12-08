@@ -251,7 +251,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
       </section>
 
       {/* Two-Column Visitor & Guest Reporting Section */}
-      <section id="visitor-report" style={{ padding: '1.75rem 0 3rem' }}>
+      <section id="visitor-report" style={{ padding: '1.75rem 0 3rem', scrollMarginTop: '84px' }}>
         <div className="ph-container">
           <div
             className="ph-card"
