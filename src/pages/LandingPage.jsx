@@ -119,7 +119,10 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
       </section>
 
       {/* How It Works */}
-      <section id="how-it-works" style={{ padding: '1.1rem 0 1.25rem', scrollMarginTop: '84px' }}>
+      <section
+        id="how-it-works"
+        style={{ padding: '1.1rem 0 1.25rem', scrollMarginTop: '115px' }}
+      >
         <div className="ph-container">
           <div style={{ marginBottom: '1.25rem' }}>
             <span
@@ -151,7 +154,8 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                 color: 'var(--text-secondary)',
               }}
             >
-              A simple step-by-step path from reporting an issue to getting it fixed and reviewed.
+              A simple step-by-step path from reporting an issue to getting it
+              fixed and reviewed.
             </p>
           </div>
 
@@ -251,7 +255,10 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
       </section>
 
       {/* Two-Column Visitor & Guest Reporting Section */}
-      <section id="visitor-report" style={{ padding: '1.75rem 0 3rem', scrollMarginTop: '84px' }}>
+      <section
+        id="visitor-report"
+        style={{ padding: '1.75rem 0 3rem', scrollMarginTop: '115px' }}
+      >
         <div className="ph-container">
           <div
             className="ph-card"
