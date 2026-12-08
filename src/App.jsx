@@ -47,6 +47,13 @@ function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
+// Positive values scroll further down from the section's top edge; negative values scroll higher up.
+const PUSH_DOWN_PX = {
+  'how-it-works': 12,
+  'visitor-report': 18,
+  'contact-footer': 0,
+};
+
 export function App() {
   const [currentView, setCurrentView] = useState('landing');
   const [tickets, setTickets] = useState([]);
@@ -346,13 +353,13 @@ export function App() {
     const el = document.getElementById(targetId);
     if (!el) return;
 
-    const navEl = document.querySelector('.ph-navbar');
-    const navHeight = navEl ? navEl.getBoundingClientRect().height : 76;
-    const targetY = Math.max(
-      0,
-      Math.round(el.getBoundingClientRect().top + window.scrollY - navHeight - 12)
-    );
+    const scroller = document.scrollingElement || document.documentElement;
+    const currentScrollY = window.scrollY || scroller.scrollTop || 0;
+    const elDocumentTop = el.getBoundingClientRect().top + currentScrollY;
+    const pushDown = PUSH_DOWN_PX[targetId] ?? 0;
+    const targetY = Math.max(0, Math.round(elDocumentTop + pushDown));
 
+    scroller.scrollTo({ top: targetY, behavior: 'auto' });
     window.scrollTo({ top: targetY, behavior: 'auto' });
   };
 
