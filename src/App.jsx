@@ -91,8 +91,13 @@ export function App() {
     return () => unsubscribeAuth();
   }, []);
 
-  // Real-time Firestore listener for maintenance tickets
+  // Real-time Firestore listener for maintenance tickets (signed-in users only)
   useEffect(() => {
+    if (!currentUser) {
+      setTickets([]);
+      return undefined;
+    }
+
     const ticketsQuery = query(
       collection(db, 'tickets'),
       orderBy('createdTimestamp', 'desc')
@@ -109,15 +114,23 @@ export function App() {
         setTickets(loaded);
       },
       (err) => {
-        console.error('Tickets listener error:', err);
+        console.warn('Tickets listener error:', err.message);
       }
     );
 
     return () => unsubscribeTickets();
-  }, []);
+  }, [currentUser]);
 
-  // Real-time Firestore listener for user & staff accounts
+  // Real-time Firestore listener for user & staff accounts (staff roles only)
   useEffect(() => {
+    if (
+      !currentUser ||
+      (currentUser.role !== 'admin' && currentUser.role !== 'super_admin')
+    ) {
+      setAccounts([]);
+      return undefined;
+    }
+
     const unsubscribeUsers = onSnapshot(
       collection(db, 'users'),
       (snapshot) => {
@@ -128,12 +141,12 @@ export function App() {
         setAccounts(loaded);
       },
       (err) => {
-        console.error('Users listener error:', err);
+        console.warn('Users listener error:', err.message);
       }
     );
 
     return () => unsubscribeUsers();
-  }, []);
+  }, [currentUser]);
 
   const handleSignOut = async () => {
     try {
