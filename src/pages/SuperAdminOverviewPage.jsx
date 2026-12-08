@@ -18,6 +18,7 @@ function SuperAdminOverviewPage({
   onOpenLogs,
 }) {
   const [selectedMonth, setSelectedMonth] = useState('2026-12');
+  const [urgentSourceFilter, setUrgentSourceFilter] = useState('All'); // 'All' | 'Resident' | 'Visitor'
   const [adminName, setAdminName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPhone, setAdminPhone] = useState('');
@@ -27,12 +28,16 @@ function SuperAdminOverviewPage({
 
   const [showAllResidents, setShowAllResidents] = useState(false);
   const [residentSearch, setResidentSearch] = useState('');
+  const [selectedResident, setSelectedResident] = useState(null);
 
   const monthTickets = tickets.filter((t) => t.monthKey === selectedMonth);
   const openTickets = monthTickets.filter((t) => t.status !== 'Solved');
-  const urgentTickets = openTickets.filter(
-    (t) => t.urgency === 'High' || t.urgency === 'Emergency'
-  );
+  const urgentTickets = openTickets.filter((t) => {
+    const isUrgent = t.urgency === 'High' || t.urgency === 'Emergency';
+    const matchesSource =
+      urgentSourceFilter === 'All' || (t.source || 'Resident') === urgentSourceFilter;
+    return isUrgent && matchesSource;
+  });
   const solvedCount = monthTickets.filter((t) => t.status === 'Solved').length;
 
   const staffAccounts = accounts.filter(
@@ -112,8 +117,241 @@ function SuperAdminOverviewPage({
     );
     if (confirmed) {
       onDeleteResidentAccount(res.id);
+      if (selectedResident?.id === res.id) {
+        setSelectedResident(null);
+      }
     }
   };
+
+  if (selectedResident) {
+    const residentTickets = tickets.filter((t) => {
+      if (t.source === 'Visitor') return false;
+      const byId = Boolean(selectedResident.id) && t.submittedById === selectedResident.id;
+      const byEmail =
+        Boolean(selectedResident.email) &&
+        (t.submittedByEmail || '').toLowerCase() ===
+          selectedResident.email.toLowerCase();
+      const byUnit = Boolean(selectedResident.unit) && t.unit === selectedResident.unit;
+      return byId || byEmail || byUnit;
+    });
+
+    const resSolved = residentTickets.filter((t) => t.status === 'Solved').length;
+    const resOpen = residentTickets.length - resSolved;
+
+    return (
+      <section style={{ padding: '2rem 0 3rem' }}>
+        <div className="ph-container" style={{ maxWidth: '920px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              paddingBottom: '0.9rem',
+              marginBottom: '1.25rem',
+              borderBottom: '1px solid var(--border-subtle)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedResident(null)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                color: 'var(--accent-gold)',
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+              }}
+            >
+              ← Back to Executive Overview
+            </button>
+
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.09em',
+                color: 'var(--accent-gold)',
+              }}
+            >
+              ● {selectedResident.unit || 'APARTMENT'} • RESIDENT TICKET HISTORY
+            </span>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.5rem', marginBottom: '1.25rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                flexWrap: 'wrap',
+                gap: '1rem',
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    color: 'var(--accent-gold)',
+                    marginBottom: '0.25rem',
+                  }}
+                >
+                  {selectedResident.unit}
+                </div>
+                <h1 style={{ margin: '0 0 0.35rem', fontSize: '1.45rem', fontWeight: 700 }}>
+                  {selectedResident.name}
+                </h1>
+                <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                  {selectedResident.email} • {selectedResident.phone}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                <span
+                  style={{
+                    padding: '0.25rem 0.65rem',
+                    borderRadius: '999px',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    background:
+                      selectedResident.status === 'active'
+                        ? 'rgba(16, 185, 129, 0.14)'
+                        : 'rgba(239, 68, 68, 0.14)',
+                    color: selectedResident.status === 'active' ? '#34D399' : '#F87171',
+                  }}
+                >
+                  {selectedResident.status === 'active' ? 'Active' : 'Suspended'}
+                </span>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                gap: '0.85rem',
+                marginTop: '1.15rem',
+                paddingTop: '1rem',
+                borderTop: '1px solid var(--border-subtle)',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                  TOTAL TICKETS
+                </div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 700 }}>
+                  {residentTickets.length}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                  OPEN / ACTIVE
+                </div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--accent-gold)' }}>
+                  {resOpen}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                  SOLVED
+                </div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 700 }}>{resSolved}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.4rem' }}>
+            <h2 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}>
+              Tickets Logged by {selectedResident.name} ({selectedResident.unit})
+            </h2>
+
+            {residentTickets.length === 0 ? (
+              <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                No maintenance tickets recorded for this resident or apartment yet.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                {residentTickets.map((t) => (
+                  <div
+                    key={t.id}
+                    style={{
+                      padding: '0.95rem 1rem',
+                      borderRadius: '10px',
+                      border: '1px solid var(--border-subtle)',
+                      background: 'var(--bg-canvas)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '0.5rem',
+                        marginBottom: '0.35rem',
+                      }}
+                    >
+                      <div>
+                        <strong
+                          style={{
+                            color: 'var(--accent-gold)',
+                            marginRight: '0.5rem',
+                            fontSize: '0.82rem',
+                          }}
+                        >
+                          {t.id}
+                        </strong>
+                        <strong style={{ fontSize: '0.95rem' }}>{t.title}</strong>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                        <UrgencyBadge urgency={t.urgency} />
+                        <StatusBadge status={t.status} />
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize: '0.78rem',
+                        color: 'var(--text-secondary)',
+                        marginBottom: '0.5rem',
+                      }}
+                    >
+                      {t.zone} • {t.unit} • Logged {t.createdAt}
+                    </div>
+
+                    <p
+                      style={{
+                        margin: '0 0 0.5rem',
+                        fontSize: '0.85rem',
+                        color: 'var(--text-secondary)',
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      {t.description}
+                    </p>
+
+                    {t.caretakerNote && (
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                        <strong style={{ color: 'var(--text-primary)' }}>
+                          Caretaker Note:
+                        </strong>{' '}
+                        {t.caretakerNote}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section style={{ padding: '2rem 0 3rem' }}>
@@ -276,55 +514,101 @@ function SuperAdminOverviewPage({
           </div>
 
           <div className="ph-card" style={{ padding: '1.4rem' }}>
-            <h2 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}>
-              Open High & Emergency Queue
-            </h2>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
+                marginBottom: '1rem',
+              }}
+            >
+              <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>
+                Open High & Emergency Queue
+              </h2>
+              <select
+                className="ph-input"
+                style={{ width: 'auto', padding: '0.35rem 0.65rem', fontSize: '0.78rem' }}
+                value={urgentSourceFilter}
+                onChange={(e) => setUrgentSourceFilter(e.target.value)}
+                aria-label="Filter urgent queue by source"
+              >
+                <option value="All">All Sources</option>
+                <option value="Resident">Residents</option>
+                <option value="Visitor">Visitors</option>
+              </select>
+            </div>
             {urgentTickets.length === 0 ? (
               <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: 0 }}>
-                No high or emergency open tickets in this reporting period.
+                No high or emergency open tickets match this filter.
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {urgentTickets.map((t) => (
-                  <div
-                    key={t.id}
-                    style={{
-                      padding: '0.8rem 0.9rem',
-                      borderRadius: '10px',
-                      border: '1px solid var(--border-subtle)',
-                      background: 'var(--bg-canvas)',
-                    }}
-                  >
+                {urgentTickets.map((t) => {
+                  const isVisitor = t.source === 'Visitor';
+                  return (
                     <div
+                      key={t.id}
                       style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        gap: '0.5rem',
-                        marginBottom: '0.3rem',
+                        padding: '0.8rem 0.9rem',
+                        borderRadius: '10px',
+                        border: '1px solid var(--border-subtle)',
+                        background: 'var(--bg-canvas)',
                       }}
                     >
-                      <strong style={{ fontSize: '0.9rem' }}>
-                        {t.id} • {t.title}
-                      </strong>
-                      <UrgencyBadge urgency={t.urgency} />
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          flexWrap: 'wrap',
+                          marginBottom: '0.3rem',
+                        }}
+                      >
+                        <strong style={{ fontSize: '0.9rem' }}>
+                          {t.id} • {t.title}
+                        </strong>
+                        <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                          <span
+                            style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 700,
+                              padding: '0.18rem 0.48rem',
+                              borderRadius: '999px',
+                              background: isVisitor
+                                ? 'rgba(212, 175, 55, 0.14)'
+                                : 'rgba(139, 92, 246, 0.14)',
+                              color: isVisitor ? 'var(--accent-gold)' : '#C4B5FD',
+                            }}
+                          >
+                            {isVisitor ? 'Visitor' : 'Resident'}
+                          </span>
+                          <UrgencyBadge urgency={t.urgency} />
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '0.8rem',
+                          color: 'var(--text-secondary)',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: '0.4rem',
+                        }}
+                      >
+                        <span>
+                          {isVisitor
+                            ? `${t.submittedBy || 'Anonymous Visitor'} • ${t.zone}`
+                            : `${t.submittedBy || 'Resident'} (${t.unit}) • ${t.zone}`}{' '}
+                          • {t.contactPhone}
+                        </span>
+                        <StatusBadge status={t.status} />
+                      </div>
                     </div>
-                    <div
-                      style={{
-                        fontSize: '0.8rem',
-                        color: 'var(--text-secondary)',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        flexWrap: 'wrap',
-                        gap: '0.4rem',
-                      }}
-                    >
-                      <span>
-                        {t.zone} ({t.unit}) • {t.contactPhone}
-                      </span>
-                      <StatusBadge status={t.status} />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -585,8 +869,8 @@ function SuperAdminOverviewPage({
                   : 'Resident Directory (First 10 Apartments)'}
               </h2>
               <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                Suspend portal access or remove moved-out tenants while preserving
-                historical unit maintenance logs.
+                Click any resident or apartment to view all their tickets, suspend
+                access, or remove moved-out tenants.
               </p>
             </div>
 
@@ -653,7 +937,11 @@ function SuperAdminOverviewPage({
                   {displayedResidents.map((res) => (
                     <tr
                       key={res.id}
-                      style={{ borderBottom: '1px solid var(--border-subtle)' }}
+                      onClick={() => setSelectedResident(res)}
+                      style={{
+                        borderBottom: '1px solid var(--border-subtle)',
+                        cursor: 'pointer',
+                      }}
                     >
                       <td
                         style={{
@@ -690,8 +978,20 @@ function SuperAdminOverviewPage({
                           {res.status === 'active' ? 'Active' : 'Suspended'}
                         </span>
                       </td>
-                      <td style={{ padding: '0.7rem 0.5rem', whiteSpace: 'nowrap' }}>
+                      <td
+                        style={{ padding: '0.7rem 0.5rem', whiteSpace: 'nowrap' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div style={{ display: 'flex', gap: '0.45rem' }}>
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            style={{ padding: '0.35rem 0.7rem', fontSize: '0.76rem' }}
+                            onClick={() => setSelectedResident(res)}
+                          >
+                            Tickets
+                          </button>
+
                           <button
                             type="button"
                             className="btn-ghost"
