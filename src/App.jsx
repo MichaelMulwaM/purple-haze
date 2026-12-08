@@ -44,7 +44,7 @@ function getDefaultViewForRole(role) {
 }
 
 function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 export function App() {
@@ -351,14 +351,14 @@ export function App() {
     ) {
       const el = document.getElementById(targetId);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+        el.scrollIntoView({ behavior: 'auto', block: 'start' });
         return;
       }
     }
     if (targetId === 'contact-footer') {
       const footerEl = document.getElementById('contact-footer');
       if (footerEl) {
-        footerEl.scrollIntoView({ behavior: 'smooth' });
+        footerEl.scrollIntoView({ behavior: 'auto', block: 'start' });
         return;
       }
     }
