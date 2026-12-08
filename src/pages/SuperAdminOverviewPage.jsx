@@ -9,6 +9,19 @@ const ZONES_LIST = [
   'Gym & Pool',
 ];
 
+function formatTicketDate(ticket) {
+  if (ticket?.createdAt) return ticket.createdAt;
+  if (ticket?.createdTimestamp?.toDate) {
+    return ticket.createdTimestamp.toDate().toLocaleDateString('en-KE', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+  if (ticket?.monthKey) return ticket.monthKey;
+  return 'Dec 2026';
+}
+
 function SuperAdminOverviewPage({
   tickets = [],
   accounts = [],
@@ -29,8 +42,12 @@ function SuperAdminOverviewPage({
   const [showAllResidents, setShowAllResidents] = useState(false);
   const [residentSearch, setResidentSearch] = useState('');
   const [selectedResident, setSelectedResident] = useState(null);
+  const [inspectedTicket, setInspectedTicket] = useState(null);
+  const [showFullPhoto, setShowFullPhoto] = useState(false);
 
-  const monthTickets = tickets.filter((t) => t.monthKey === selectedMonth);
+  const monthTickets = tickets.filter(
+    (t) => (t.monthKey || '2026-12') === selectedMonth
+  );
   const openTickets = monthTickets.filter((t) => t.status !== 'Solved');
   const urgentTickets = openTickets.filter((t) => {
     const isUrgent = t.urgency === 'High' || t.urgency === 'Emergency';
@@ -119,9 +136,241 @@ function SuperAdminOverviewPage({
       onDeleteResidentAccount(res.id);
       if (selectedResident?.id === res.id) {
         setSelectedResident(null);
+        setInspectedTicket(null);
       }
     }
   };
+
+  if (inspectedTicket) {
+    const isVisitor = inspectedTicket.source === 'Visitor';
+    return (
+      <section style={{ padding: '2rem 0 3rem' }}>
+        <div className="ph-container" style={{ maxWidth: '880px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              paddingBottom: '0.9rem',
+              marginBottom: '1.25rem',
+              borderBottom: '1px solid var(--border-subtle)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setInspectedTicket(null);
+                setShowFullPhoto(false);
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                color: 'var(--accent-gold)',
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+              }}
+            >
+              ← Back to {selectedResident ? `${selectedResident.name}'s Tickets` : 'Executive Overview'}
+            </button>
+
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                letterSpacing: '0.09em',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              ● TICKET #{inspectedTicket.id}
+            </span>
+          </div>
+
+          <div className="ph-card" style={{ padding: '1.65rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                marginBottom: '0.65rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
+                  {inspectedTicket.id}
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.06em',
+                    padding: '0.25rem 0.6rem',
+                    borderRadius: '999px',
+                    background: isVisitor
+                      ? 'rgba(212, 175, 55, 0.14)'
+                      : 'rgba(139, 92, 246, 0.16)',
+                    color: isVisitor ? 'var(--accent-gold)' : '#C4B5FD',
+                    border: isVisitor
+                      ? '1px solid rgba(212, 175, 55, 0.35)'
+                      : '1px solid rgba(139, 92, 246, 0.3)',
+                  }}
+                >
+                  {isVisitor ? 'VISITOR' : 'RESIDENT'}
+                </span>
+                <UrgencyBadge urgency={inspectedTicket.urgency} />
+              </div>
+              <StatusBadge status={inspectedTicket.status} />
+            </div>
+
+            <h1 style={{ margin: '0 0 1rem', fontSize: 'clamp(1.35rem, 3vw, 1.7rem)', fontWeight: 700 }}>
+              {inspectedTicket.title}
+            </h1>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                gap: '0.85rem',
+                padding: '0.95rem 1.1rem',
+                borderRadius: '10px',
+                background: 'var(--bg-canvas)',
+                border: '1px solid var(--border-subtle)',
+                marginBottom: '1.3rem',
+              }}
+            >
+              <div>
+                <div className="ph-label">DATE LOGGED</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                  {formatTicketDate(inspectedTicket)}
+                </div>
+              </div>
+              <div>
+                <div className="ph-label">REPORTED BY</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                  {inspectedTicket.submittedBy || 'Resident'} ({inspectedTicket.unit})
+                </div>
+              </div>
+              <div>
+                <div className="ph-label">PROPERTY ZONE</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                  {inspectedTicket.zone}
+                </div>
+              </div>
+              <div>
+                <div className="ph-label">CONTACT PHONE</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--accent-gold)' }}>
+                  {inspectedTicket.contactPhone || 'Not provided'}
+                </div>
+              </div>
+            </div>
+
+            {inspectedTicket.photoUrl && (
+              <div style={{ marginBottom: '1.3rem' }}>
+                <div className="ph-label">ATTACHED PHOTO ({inspectedTicket.photoName})</div>
+                <div
+                  style={{
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    border: '1px solid var(--border-subtle)',
+                    background: 'var(--bg-canvas)',
+                  }}
+                >
+                  <img
+                    src={inspectedTicket.photoUrl}
+                    alt={inspectedTicket.title}
+                    style={{
+                      width: '100%',
+                      maxHeight: showFullPhoto ? 'none' : '300px',
+                      objectFit: 'cover',
+                      display: 'block',
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '0.65rem 0.9rem',
+                      background: 'rgba(9, 11, 16, 0.85)',
+                    }}
+                  >
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                      {inspectedTicket.photoName}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-gold"
+                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.74rem' }}
+                      onClick={() => setShowFullPhoto((prev) => !prev)}
+                    >
+                      {showFullPhoto ? 'Collapse Photo' : 'View Full Photo'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div style={{ marginBottom: '1.1rem' }}>
+              <div className="ph-label">ISSUE DESCRIPTION</div>
+              <div
+                style={{
+                  padding: '0.95rem 1.1rem',
+                  borderRadius: '10px',
+                  background: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-subtle)',
+                  fontSize: '0.9rem',
+                  lineHeight: 1.6,
+                }}
+              >
+                {inspectedTicket.description}
+              </div>
+            </div>
+
+            {inspectedTicket.caretakerNote && (
+              <div
+                style={{
+                  padding: '0.8rem 1rem',
+                  borderRadius: '8px',
+                  background: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-subtle)',
+                  fontSize: '0.84rem',
+                  color: 'var(--text-secondary)',
+                  marginBottom: '0.9rem',
+                }}
+              >
+                <strong style={{ color: 'var(--text-primary)' }}>Caretaker Note:</strong>{' '}
+                {inspectedTicket.caretakerNote}
+              </div>
+            )}
+
+            {inspectedTicket.followUps && inspectedTicket.followUps.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                {inspectedTicket.followUps.map((fu, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      fontSize: '0.82rem',
+                      padding: '0.55rem 0.8rem',
+                      borderRadius: '8px',
+                      borderLeft: '3px solid var(--accent-gold)',
+                      background: 'rgba(212, 175, 55, 0.06)',
+                    }}
+                  >
+                    <strong>{fu.author}:</strong> {fu.note}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (selectedResident) {
     const residentTickets = tickets.filter((t) => {
@@ -265,9 +514,23 @@ function SuperAdminOverviewPage({
           </div>
 
           <div className="ph-card" style={{ padding: '1.4rem' }}>
-            <h2 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}>
-              Tickets Logged by {selectedResident.name} ({selectedResident.unit})
-            </h2>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
+                marginBottom: '1rem',
+              }}
+            >
+              <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>
+                Tickets Logged by {selectedResident.name} ({selectedResident.unit})
+              </h2>
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                Click any ticket to view full details
+              </span>
+            </div>
 
             {residentTickets.length === 0 ? (
               <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
@@ -278,11 +541,16 @@ function SuperAdminOverviewPage({
                 {residentTickets.map((t) => (
                   <div
                     key={t.id}
+                    onClick={() => {
+                      setInspectedTicket(t);
+                      setShowFullPhoto(false);
+                    }}
                     style={{
                       padding: '0.95rem 1rem',
                       borderRadius: '10px',
                       border: '1px solid var(--border-subtle)',
                       background: 'var(--bg-canvas)',
+                      cursor: 'pointer',
                     }}
                   >
                     <div
@@ -321,7 +589,10 @@ function SuperAdminOverviewPage({
                         marginBottom: '0.5rem',
                       }}
                     >
-                      {t.zone} • {t.unit} • Logged {t.createdAt}
+                      {t.zone} • {t.unit} • Logged{' '}
+                      <strong style={{ color: 'var(--text-primary)' }}>
+                        {formatTicketDate(t)}
+                      </strong>
                     </div>
 
                     <p
@@ -550,11 +821,16 @@ function SuperAdminOverviewPage({
                   return (
                     <div
                       key={t.id}
+                      onClick={() => {
+                        setInspectedTicket(t);
+                        setShowFullPhoto(false);
+                      }}
                       style={{
                         padding: '0.8rem 0.9rem',
                         borderRadius: '10px',
                         border: '1px solid var(--border-subtle)',
                         background: 'var(--bg-canvas)',
+                        cursor: 'pointer',
                       }}
                     >
                       <div
@@ -602,7 +878,7 @@ function SuperAdminOverviewPage({
                           {isVisitor
                             ? `${t.submittedBy || 'Anonymous Visitor'} • ${t.zone}`
                             : `${t.submittedBy || 'Resident'} (${t.unit}) • ${t.zone}`}{' '}
-                          • {t.contactPhone}
+                          • {formatTicketDate(t)} • {t.contactPhone}
                         </span>
                         <StatusBadge status={t.status} />
                       </div>
