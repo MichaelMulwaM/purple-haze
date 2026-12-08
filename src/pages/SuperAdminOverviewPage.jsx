@@ -606,14 +606,39 @@ function SuperAdminOverviewPage({
                       {t.description}
                     </p>
 
-                    {t.caretakerNote && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '0.5rem',
+                      }}
+                    >
                       <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                        <strong style={{ color: 'var(--text-primary)' }}>
-                          Caretaker Note:
-                        </strong>{' '}
-                        {t.caretakerNote}
+                        {t.caretakerNote && (
+                          <>
+                            <strong style={{ color: 'var(--text-primary)' }}>
+                              Caretaker Note:
+                            </strong>{' '}
+                            {t.caretakerNote}
+                          </>
+                        )}
                       </div>
-                    )}
+
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        style={{ padding: '0.35rem 0.7rem', fontSize: '0.76rem' }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setInspectedTicket(t);
+                          setShowFullPhoto(false);
+                        }}
+                      >
+                        View Full Details →
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

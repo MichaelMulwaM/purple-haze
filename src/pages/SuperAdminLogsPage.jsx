@@ -17,6 +17,19 @@ function formatReporterLabel(ticket) {
   return ticket.unit ? `${name} (${ticket.unit})` : name;
 }
 
+function formatTicketDate(ticket) {
+  if (ticket?.createdAt) return ticket.createdAt;
+  if (ticket?.createdTimestamp?.toDate) {
+    return ticket.createdTimestamp.toDate().toLocaleDateString('en-KE', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+  if (ticket?.monthKey) return ticket.monthKey;
+  return 'Dec 2026';
+}
+
 function SuperAdminLogsPage({
   tickets = [],
   accounts = [],
@@ -110,6 +123,7 @@ function SuperAdminLogsPage({
       'Urgency',
       'Status',
       'Phone',
+      'Date Submitted',
       'Month',
     ];
     const rows = filteredLogs.map((t) => [
@@ -123,6 +137,7 @@ function SuperAdminLogsPage({
       t.urgency || '',
       t.status || '',
       `"${(t.contactPhone || '').replace(/"/g, '""')}"`,
+      `"${formatTicketDate(t).replace(/"/g, '""')}"`,
       t.monthKey || '',
     ]);
     const csv =
@@ -233,24 +248,42 @@ function SuperAdminLogsPage({
               {inspectedTicket.title}
             </h1>
 
-            <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '1.2rem' }}>
-              Reported by:{' '}
-              <strong style={{ color: 'var(--text-primary)' }}>
-                {formatReporterLabel(inspectedTicket)}
-              </strong>{' '}
-              • {inspectedTicket.zone} • {inspectedTicket.unit} • Phone:{' '}
-              <strong style={{ color: 'var(--text-primary)' }}>
-                {inspectedTicket.contactPhone || 'Not provided'}
-              </strong>
-              {inspectedTicket.submittedByEmail && (
-                <>
-                  {' '}
-                  • Email:{' '}
-                  <strong style={{ color: 'var(--text-primary)' }}>
-                    {inspectedTicket.submittedByEmail}
-                  </strong>
-                </>
-              )}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                gap: '0.85rem',
+                padding: '0.95rem 1.1rem',
+                borderRadius: '10px',
+                background: 'var(--bg-canvas)',
+                border: '1px solid var(--border-subtle)',
+                marginBottom: '1.3rem',
+              }}
+            >
+              <div>
+                <div className="ph-label">DATE SUBMITTED</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                  {formatTicketDate(inspectedTicket)}
+                </div>
+              </div>
+              <div>
+                <div className="ph-label">REPORTED BY</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                  {formatReporterLabel(inspectedTicket)}
+                </div>
+              </div>
+              <div>
+                <div className="ph-label">PROPERTY ZONE</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                  {inspectedTicket.zone}
+                </div>
+              </div>
+              <div>
+                <div className="ph-label">CONTACT PHONE</div>
+                <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--accent-gold)' }}>
+                  {inspectedTicket.contactPhone || 'Not provided'}
+                </div>
+              </div>
             </div>
 
             {inspectedTicket.photoUrl && (
@@ -299,22 +332,25 @@ function SuperAdminLogsPage({
               </div>
             )}
 
-            <div
-              style={{
-                padding: '0.95rem 1.1rem',
-                borderRadius: '10px',
-                background: 'var(--bg-canvas)',
-                border: '1px solid var(--border-subtle)',
-                fontSize: '0.9rem',
-                lineHeight: 1.6,
-                marginBottom: '1rem',
-              }}
-            >
-              {inspectedTicket.description}
+            <div style={{ marginBottom: '1rem' }}>
+              <div className="ph-label">ISSUE DESCRIPTION</div>
+              <div
+                style={{
+                  padding: '0.95rem 1.1rem',
+                  borderRadius: '10px',
+                  background: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-subtle)',
+                  fontSize: '0.9rem',
+                  lineHeight: 1.6,
+                }}
+              >
+                {inspectedTicket.description}
+              </div>
             </div>
 
             <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-              Caretaker Note: {inspectedTicket.caretakerNote || 'None'}
+              <strong style={{ color: 'var(--text-primary)' }}>Caretaker Note:</strong>{' '}
+              {inspectedTicket.caretakerNote || 'None'}
             </div>
           </div>
         </div>
@@ -691,7 +727,7 @@ function SuperAdminLogsPage({
                             fontSize: '0.78rem',
                           }}
                         >
-                          {t.createdAt}
+                          {formatTicketDate(t)}
                         </td>
                       </tr>
                     );
