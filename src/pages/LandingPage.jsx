@@ -67,7 +67,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
         style={{
           position: 'relative',
           overflow: 'hidden',
-          paddingBottom: '3.75rem',
+          paddingBottom: '3.05rem',
           backgroundImage: `linear-gradient(90deg, rgba(10, 12, 20, 0.90) 0%, rgba(10, 12, 20, 0.65) 52%, rgba(10, 12, 20, 0.25) 100%), url("${HERO_IMAGE_URL}")`,
           backgroundSize: 'cover',
           backgroundPosition: 'center 28%',
@@ -119,7 +119,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
       </section>
 
       {/* How It Works */}
-      <section id="how-it-works" style={{ padding: '2.25rem 0 1.25rem' }}>
+      <section id="how-it-works" style={{ padding: '1.1rem 0 1.25rem' }}>
         <div className="ph-container">
           <div style={{ marginBottom: '1.25rem' }}>
             <span
