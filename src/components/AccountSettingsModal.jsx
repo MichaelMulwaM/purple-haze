@@ -161,3 +161,84 @@ function AccountSettingsModal({ isOpen, onClose, currentUser }) {
             ✕
           </button>
         </div>
+
+        {/* Read-only Profile Summary */}
+        <div
+          style={{
+            padding: '0.85rem 1rem',
+            borderRadius: '10px',
+            border: '1px solid var(--border-subtle)',
+            background: 'var(--bg-canvas)',
+            fontSize: '0.82rem',
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: '0.55rem 0.85rem',
+            marginBottom: '1.2rem',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
+              FULL NAME
+            </div>
+            <div style={{ fontWeight: 600 }}>{currentUser.name}</div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
+              UNIT / ASSIGNMENT
+            </div>
+            <div style={{ fontWeight: 600, color: 'var(--accent-gold)' }}>
+              {currentUser.unit || 'Management / Desk'}
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
+              ROLE
+            </div>
+            <div style={{ fontWeight: 600 }}>
+              {ROLE_LABELS[currentUser.role] || currentUser.role}
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
+              EMAIL
+            </div>
+            <div style={{ fontWeight: 600, wordBreak: 'break-all' }}>
+              {currentUser.email}
+            </div>
+          </div>
+        </div>
+
+        {error && (
+          <div
+            style={{
+              padding: '0.7rem 0.85rem',
+              borderRadius: '8px',
+              border: '1px solid rgba(248, 113, 113, 0.4)',
+              background: 'rgba(239, 68, 68, 0.1)',
+              color: '#FCA5A5',
+              fontSize: '0.8rem',
+              marginBottom: '0.95rem',
+            }}
+          >
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div
+            style={{
+              padding: '0.7rem 0.85rem',
+              borderRadius: '8px',
+              border: '1px solid rgba(52, 211, 153, 0.35)',
+              background: 'rgba(16, 185, 129, 0.1)',
+              color: '#6EE7B7',
+              fontSize: '0.8rem',
+              marginBottom: '0.95rem',
+            }}
+          >
+            {success}
+          </div>
+        )}
