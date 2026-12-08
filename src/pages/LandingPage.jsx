@@ -119,7 +119,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
       </section>
 
       {/* How It Works */}
-      <section id="how-it-works" style={{ padding: '1.1rem 0 1.25rem' }}>
+      <section id="how-it-works" style={{ padding: '1.1rem 0 1.25rem', scrollMarginTop: '84px' }}>
         <div className="ph-container">
           <div style={{ marginBottom: '1.25rem' }}>
             <span
