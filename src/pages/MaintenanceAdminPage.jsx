@@ -19,7 +19,6 @@ function MaintenanceAdminPage({
   currentUser = null,
   tickets = [],
   onUpdateTicket,
-  onOpenMonthlyLogs,
 }) {
   const [viewMode, setViewMode] = useState('recent8'); // 'recent8' | 'byMonth'
   const [monthFilter, setMonthFilter] = useState('All');
@@ -88,7 +87,6 @@ function MaintenanceAdminPage({
     setSavedNotice(`Updated ${selectedTicket.id} (${statusDraft})`);
   };
 
-  // Large Full-Width Single-Ticket View (matches Resident Portal)
   if (selectedTicket) {
     const latestFollowUp =
       selectedTicket.followUps && selectedTicket.followUps.length > 0
@@ -630,22 +628,13 @@ function MaintenanceAdminPage({
                   <strong style={{ color: 'var(--text-primary)' }}>
                     {currentUser.name || currentUser.email}
                   </strong>{' '}
-                  • Caretaker — manage recent repairs and inspect full ticket details.
+                  — Caretaker — manage recent repairs and inspect full ticket details.
                 </>
               ) : (
                 'Manage recent repairs, browse all tickets grouped by month, and inspect full ticket details.'
               )}
             </p>
           </div>
-
-          <button
-            type="button"
-            className="btn-ghost"
-            style={{ padding: '0.55rem 1rem', fontSize: '0.84rem' }}
-            onClick={onOpenMonthlyLogs}
-          >
-            Monthly Archive & Logs →
-          </button>
         </div>
 
         {/* 4 Summary Cards */}
