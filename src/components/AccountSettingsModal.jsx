@@ -92,3 +92,72 @@ function AccountSettingsModal({ isOpen, onClose, currentUser }) {
       setSaving(false);
     }
   };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="account-settings-title"
+      onClick={handleClose}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 1000,
+        background: 'rgba(6, 8, 15, 0.78)',
+        backdropFilter: 'blur(4px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1rem',
+      }}
+    >
+      <div
+        className="ph-card"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: '460px',
+          padding: '1.65rem',
+          position: 'relative',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: '0.75rem',
+            marginBottom: '1rem',
+          }}
+        >
+          <div>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                letterSpacing: '0.09em',
+                color: 'var(--accent-gold)',
+                marginBottom: '0.25rem',
+              }}
+            >
+              ACCOUNT SETTINGS • SECURITY
+            </span>
+            <h2
+              id="account-settings-title"
+              style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}
+            >
+              Profile & Password
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            className="btn-ghost"
+            style={{ padding: '0.35rem 0.65rem', fontSize: '0.8rem' }}
+            onClick={handleClose}
+            aria-label="Close account settings"
+          >
+            ✕
+          </button>
+        </div>
