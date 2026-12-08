@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
+import {
+  generateTicketSafetyPrecaution,
+  getTicketPrecaution,
+} from '../utils/aiPrecaution';
 
 const ZONES = [
   'Apartment / Unit (Private)',
@@ -30,6 +34,7 @@ function ResidentPortalPage({
   const [photoName, setPhotoName] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
   const [createdBanner, setCreatedBanner] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [followUpDrafts, setFollowUpDrafts] = useState({});
   const [openFollowUpId, setOpenFollowUpId] = useState(null);
@@ -74,45 +79,60 @@ function ResidentPortalPage({
     reader.readAsDataURL(file);
   };
 
-  const handleCreateSubmit = (e) => {
+  const handleCreateSubmit = async (e) => {
     e.preventDefault();
-    if (!title.trim() || !description.trim()) return;
+    if (!title.trim() || !description.trim() || isSubmitting) return;
 
-    const newTicket = {
-      id: `TKT-${Math.floor(4900 + Math.random() * 900)}`,
-      title: title.trim(),
-      description: description.trim(),
-      zone,
-      unit:
-        zone === 'Apartment / Unit (Private)'
-          ? currentUser?.unit || 'Apt B-402'
-          : 'Shared Complex',
-      urgency,
-      status: 'Pending',
-      source: 'Resident',
-      submittedById: currentUser?.id || null,
-      submittedBy: currentUser?.name || 'Resident',
-      submittedByEmail: currentUser?.email || 'resident@purplehaze.co.ke',
-      contactPhone:
-        contactPhone.trim() || currentUser?.phone || '+254 712 000 000',
-      photoName: photoName || null,
-      photoUrl: photoUrl || null,
-      createdAt: 'Just now',
-      monthKey: '2026-12',
-      caretakerNote: 'Awaiting caretaker triage at Purple Haze desk.',
-      followUps: [],
-    };
+    setIsSubmitting(true);
+    try {
+      const cleanTitle = title.trim();
+      const cleanDescription = description.trim();
+      const aiAdvice = await generateTicketSafetyPrecaution({
+        title: cleanTitle,
+        description: cleanDescription,
+        zone,
+        urgency,
+      });
 
-    if (onCreateTicket) {
-      onCreateTicket(newTicket);
+      const newTicket = {
+        id: `TKT-${Math.floor(4900 + Math.random() * 900)}`,
+        title: cleanTitle,
+        description: cleanDescription,
+        zone,
+        unit:
+          zone === 'Apartment / Unit (Private)'
+            ? currentUser?.unit || 'Apt B-402'
+            : 'Shared Complex',
+        urgency,
+        status: 'Pending',
+        source: 'Resident',
+        submittedById: currentUser?.id || null,
+        submittedBy: currentUser?.name || 'Resident',
+        submittedByEmail: currentUser?.email || 'resident@purplehaze.co.ke',
+        contactPhone:
+          contactPhone.trim() || currentUser?.phone || '+254 712 000 000',
+        photoName: photoName || null,
+        photoUrl: photoUrl || null,
+        createdAt: 'Just now',
+        monthKey: '2026-12',
+        caretakerNote: 'Awaiting caretaker triage at Purple Haze desk.',
+        aiAdvice,
+        followUps: [],
+      };
+
+      if (onCreateTicket) {
+        await onCreateTicket(newTicket);
+      }
+      setCreatedBanner(newTicket);
+      setTitle('');
+      setDescription('');
+      setPhotoName('');
+      setPhotoUrl('');
+      setSelectedTicketId(null);
+      setActiveTab('requests');
+    } finally {
+      setIsSubmitting(false);
     }
-    setCreatedBanner(newTicket);
-    setTitle('');
-    setDescription('');
-    setPhotoName('');
-    setPhotoUrl('');
-    setSelectedTicketId(null);
-    setActiveTab('requests');
   };
 
   const handleFollowUpSubmit = (e, ticketId) => {
@@ -128,6 +148,8 @@ function ResidentPortalPage({
   };
 
   if (selectedTicket && activeTab === 'requests') {
+    const precautionText = getTicketPrecaution(selectedTicket);
+
     return (
       <section style={{ padding: '2rem 0 3rem' }}>
         <div className="ph-container" style={{ maxWidth: '860px' }}>
@@ -308,7 +330,7 @@ function ResidentPortalPage({
                   border: '1px solid var(--border-subtle)',
                   fontSize: '0.84rem',
                   color: 'var(--text-secondary)',
-                  marginBottom: '1rem',
+                  marginBottom: '0.85rem',
                 }}
               >
                 <strong style={{ color: 'var(--text-primary)' }}>
@@ -317,6 +339,24 @@ function ResidentPortalPage({
                 {selectedTicket.caretakerNote}
               </div>
             )}
+
+            <div
+              style={{
+                padding: '0.75rem 0.95rem',
+                borderRadius: '8px',
+                background: 'rgba(212, 175, 55, 0.06)',
+                border: '1px solid rgba(212, 175, 55, 0.28)',
+                fontSize: '0.82rem',
+                lineHeight: 1.5,
+                color: 'var(--text-secondary)',
+                marginBottom: '1rem',
+              }}
+            >
+              <strong style={{ color: 'var(--accent-gold)' }}>
+                Smart Safety Precaution:
+              </strong>{' '}
+              {precautionText}
+            </div>
 
             {selectedTicket.followUps && selectedTicket.followUps.length > 0 && (
               <div
@@ -591,8 +631,10 @@ function ResidentPortalPage({
               <div
                 style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}
               >
-                <button type="submit" className="btn-gold">
-                  Submit Maintenance Request
+                <button type="submit" className="btn-gold" disabled={isSubmitting}>
+                  {isSubmitting
+                    ? 'Submitting & Checking Precaution...'
+                    : 'Submit Maintenance Request'}
                 </button>
                 <button
                   type="button"
