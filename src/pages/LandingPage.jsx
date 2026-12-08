@@ -151,7 +151,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                 color: 'var(--text-secondary)',
               }}
             >
-              A clear path from issue submission to resolution and monthly owner reporting.
+              A simple step-by-step path from reporting an issue to getting it fixed and reviewed.
             </p>
           </div>
 
@@ -172,10 +172,10 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                   marginBottom: '0.35rem',
                 }}
               >
-                01 • LOG REQUEST
+                01 • REPORT AN ISSUE
               </div>
               <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.08rem' }}>
-                Pinpoint Zone & Urgency
+                Choose Location & Priority
               </h3>
               <p
                 style={{
@@ -185,9 +185,9 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                   lineHeight: 1.55,
                 }}
               >
-                Residents log unit or shared facility tickets with contact
-                details and optional photos; visitors report shared-zone faults
-                in seconds.
+                Residents log apartment or shared-area problems with their phone
+                number and optional photos, while visitors report common-area
+                issues in seconds.
               </p>
             </div>
 
@@ -201,10 +201,10 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                   marginBottom: '0.35rem',
                 }}
               >
-                02 • CARETAKER TRIAGE
+                02 • CARETAKER REVIEW
               </div>
               <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.08rem' }}>
-                Assign Technicians & Notes
+                Assign Technicians & Updates
               </h3>
               <p
                 style={{
@@ -214,8 +214,8 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                   lineHeight: 1.55,
                 }}
               >
-                Maintenance admins review incoming tickets, attach inspection
-                notes, and update live statuses from Pending to Solved.
+                Caretakers review incoming reports, add inspection notes, and
+                update progress live from Pending to Solved.
               </p>
             </div>
 
@@ -229,10 +229,10 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                   marginBottom: '0.35rem',
                 }}
               >
-                03 • OWNER OVERSIGHT
+                03 • MANAGEMENT OVERSIGHT
               </div>
               <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.08rem' }}>
-                Monthly Logs & SLA Tracking
+                Monthly Records & Reports
               </h3>
               <p
                 style={{
@@ -242,8 +242,8 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                   lineHeight: 1.55,
                 }}
               >
-                Property leadership tracks monthly maintenance archives,
-                category breakdowns, turnaround metrics, and CSV exports.
+                Property owners track monthly repair history, common issue
+                types, response times, and downloadable spreadsheet reports.
               </p>
             </div>
           </div>
