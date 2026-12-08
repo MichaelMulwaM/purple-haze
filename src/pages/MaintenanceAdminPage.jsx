@@ -22,6 +22,7 @@ function MaintenanceAdminPage({
 }) {
   const [viewMode, setViewMode] = useState('recent8'); // 'recent8' | 'byMonth'
   const [monthFilter, setMonthFilter] = useState('All');
+  const [sourceFilter, setSourceFilter] = useState('All'); // 'All' | 'Resident' | 'Visitor'
   const [zoneFilter, setZoneFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -38,8 +39,10 @@ function MaintenanceAdminPage({
 
   const filtered = tickets.filter((t) => {
     const tMonth = t.monthKey || '2026-12';
+    const tSource = t.source || 'Resident';
     const matchesMonth =
       viewMode !== 'byMonth' || monthFilter === 'All' || tMonth === monthFilter;
+    const matchesSource = sourceFilter === 'All' || tSource === sourceFilter;
     const matchesZone = zoneFilter === 'All' || t.zone === zoneFilter;
     const matchesStatus = statusFilter === 'All' || t.status === statusFilter;
     const q = search.trim().toLowerCase();
@@ -48,7 +51,13 @@ function MaintenanceAdminPage({
       t.title.toLowerCase().includes(q) ||
       t.id.toLowerCase().includes(q) ||
       (t.unit && t.unit.toLowerCase().includes(q));
-    return matchesMonth && matchesZone && matchesStatus && matchesSearch;
+    return (
+      matchesMonth &&
+      matchesSource &&
+      matchesZone &&
+      matchesStatus &&
+      matchesSearch
+    );
   });
 
   const displayedTickets =
@@ -180,6 +189,29 @@ function MaintenanceAdminPage({
                   }}
                 >
                   ● {selectedTicket.unit || selectedTicket.zone}
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.06em',
+                    padding: '0.25rem 0.6rem',
+                    borderRadius: '999px',
+                    background:
+                      selectedTicket.source === 'Visitor'
+                        ? 'rgba(212, 175, 55, 0.14)'
+                        : 'rgba(52, 211, 153, 0.14)',
+                    color:
+                      selectedTicket.source === 'Visitor'
+                        ? 'var(--accent-gold)'
+                        : '#6EE7B7',
+                    border:
+                      selectedTicket.source === 'Visitor'
+                        ? '1px solid rgba(212, 175, 55, 0.35)'
+                        : '1px solid rgba(52, 211, 153, 0.3)',
+                  }}
+                >
+                  {selectedTicket.source === 'Visitor' ? 'VISITOR' : 'RESIDENT'}
                 </span>
                 <UrgencyBadge urgency={selectedTicket.urgency} />
               </div>
@@ -494,6 +526,7 @@ function MaintenanceAdminPage({
           >
             <th>ID</th>
             <th>Zone / Unit</th>
+            <th>Source</th>
             <th>Issue Summary</th>
             <th>Urgency</th>
             <th>Status</th>
@@ -503,85 +536,108 @@ function MaintenanceAdminPage({
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={6} style={{ padding: '1.25rem', color: 'var(--text-secondary)' }}>
+              <td colSpan={7} style={{ padding: '1.25rem', color: 'var(--text-secondary)' }}>
                 No tickets match the current filters.
               </td>
             </tr>
           ) : (
-            rows.map((t) => (
-              <tr
-                key={t.id}
-                onClick={() => setSelectedId(t.id)}
-                style={{
-                  borderBottom: '1px solid var(--border-subtle)',
-                  cursor: 'pointer',
-                }}
-              >
-                <td
+            rows.map((t) => {
+              const isVisitor = t.source === 'Visitor';
+              return (
+                <tr
+                  key={t.id}
+                  onClick={() => setSelectedId(t.id)}
                   style={{
-                    fontWeight: 700,
-                    color: 'var(--accent-gold)',
-                    whiteSpace: 'nowrap',
+                    borderBottom: '1px solid var(--border-subtle)',
+                    cursor: 'pointer',
                   }}
                 >
-                  #{t.id}
-                </td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <span
+                  <td
                     style={{
-                      fontSize: '0.74rem',
-                      fontWeight: 600,
-                      padding: '0.22rem 0.5rem',
-                      borderRadius: '6px',
-                      background: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-subtle)',
+                      fontWeight: 700,
+                      color: 'var(--accent-gold)',
+                      whiteSpace: 'nowrap',
                     }}
                   >
-                    {t.unit || t.zone}
-                  </span>
-                </td>
-                <td>
-                  <div style={{ fontWeight: 600 }}>
-                    {t.title}{' '}
-                    {(t.photoUrl || t.photoName) && (
-                      <span
-                        style={{
-                          fontSize: '0.72rem',
-                          color: 'var(--accent-gold)',
-                          marginLeft: '0.35rem',
-                        }}
-                      >
-                        [Photo]
-                      </span>
-                    )}
-                  </div>
-                  <div
+                    #{t.id}
+                  </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <span
+                      style={{
+                        fontSize: '0.74rem',
+                        fontWeight: 600,
+                        padding: '0.22rem 0.5rem',
+                        borderRadius: '6px',
+                        background: 'var(--bg-canvas)',
+                        border: '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      {t.unit || t.zone}
+                    </span>
+                  </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <span
+                      style={{
+                        fontSize: '0.7rem',
+                        fontWeight: 700,
+                        letterSpacing: '0.04em',
+                        padding: '0.2rem 0.5rem',
+                        borderRadius: '999px',
+                        background: isVisitor
+                          ? 'rgba(212, 175, 55, 0.14)'
+                          : 'rgba(139, 92, 246, 0.14)',
+                        color: isVisitor ? 'var(--accent-gold)' : '#C4B5FD',
+                        border: isVisitor
+                          ? '1px solid rgba(212, 175, 55, 0.35)'
+                          : '1px solid rgba(139, 92, 246, 0.3)',
+                      }}
+                    >
+                      {isVisitor ? 'Visitor' : 'Resident'}
+                    </span>
+                  </td>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>
+                      {t.title}{' '}
+                      {(t.photoUrl || t.photoName) && (
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            color: 'var(--accent-gold)',
+                            marginLeft: '0.35rem',
+                          }}
+                        >
+                          [Photo]
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '0.76rem',
+                        color: 'var(--text-secondary)',
+                        marginTop: '0.15rem',
+                      }}
+                    >
+                      {t.zone}
+                    </div>
+                  </td>
+                  <td>
+                    <UrgencyBadge urgency={t.urgency} />
+                  </td>
+                  <td>
+                    <StatusBadge status={t.status} />
+                  </td>
+                  <td
                     style={{
-                      fontSize: '0.76rem',
                       color: 'var(--text-secondary)',
-                      marginTop: '0.15rem',
+                      whiteSpace: 'nowrap',
+                      fontSize: '0.78rem',
                     }}
                   >
-                    {t.zone}
-                  </div>
-                </td>
-                <td>
-                  <UrgencyBadge urgency={t.urgency} />
-                </td>
-                <td>
-                  <StatusBadge status={t.status} />
-                </td>
-                <td
-                  style={{
-                    color: 'var(--text-secondary)',
-                    whiteSpace: 'nowrap',
-                    fontSize: '0.78rem',
-                  }}
-                >
-                  {t.createdAt}
-                </td>
-              </tr>
-            ))
+                    {t.createdAt}
+                  </td>
+                </tr>
+              );
+            })
           )}
         </tbody>
       </table>
@@ -747,6 +803,16 @@ function MaintenanceAdminPage({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+
+            <select
+              className="ph-input"
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+            >
+              <option value="All">All Sources (Residents & Visitors)</option>
+              <option value="Resident">Resident Tickets</option>
+              <option value="Visitor">Visitor Reports</option>
+            </select>
 
             <select
               className="ph-input"
