@@ -242,3 +242,88 @@ function AccountSettingsModal({ isOpen, onClose, currentUser }) {
             {success}
           </div>
         )}
+
+        <form
+          onSubmit={handleSubmit}
+          style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
+        >
+          <div>
+            <label className="ph-label" htmlFor="acct-current-pass">
+              CURRENT PASSWORD
+            </label>
+            <input
+              id="acct-current-pass"
+              type="password"
+              className="ph-input"
+              placeholder="Enter current password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="ph-label" htmlFor="acct-new-pass">
+              NEW PASSWORD (MIN 6 CHARS)
+            </label>
+            <input
+              id="acct-new-pass"
+              type="password"
+              className="ph-input"
+              placeholder="Enter new password"
+              minLength={6}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="ph-label" htmlFor="acct-confirm-pass">
+              CONFIRM NEW PASSWORD
+            </label>
+            <input
+              id="acct-confirm-pass"
+              type="password"
+              className="ph-input"
+              placeholder="Re-enter new password"
+              minLength={6}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: '0.6rem',
+              marginTop: '0.35rem',
+            }}
+          >
+            <button
+              type="button"
+              className="btn-ghost"
+              style={{ padding: '0.55rem 1rem', fontSize: '0.82rem' }}
+              onClick={handleClose}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn-gold"
+              style={{ padding: '0.55rem 1.1rem', fontSize: '0.82rem' }}
+              disabled={saving}
+            >
+              {saving ? 'Updating...' : 'Update Password'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default AccountSettingsModal;
