@@ -14,6 +14,7 @@ function SuperAdminOverviewPage({
   accounts = [],
   onCreateAdminAccount,
   onToggleAccountStatus,
+  onDeleteResidentAccount,
   onOpenLogs,
 }) {
   const [selectedMonth, setSelectedMonth] = useState('2026-12');
@@ -23,6 +24,9 @@ function SuperAdminOverviewPage({
   const [adminPassword, setAdminPassword] = useState('');
   const [adminRole, setAdminRole] = useState('admin');
   const [staffFeedback, setStaffFeedback] = useState('');
+
+  const [showAllResidents, setShowAllResidents] = useState(false);
+  const [residentSearch, setResidentSearch] = useState('');
 
   const monthTickets = tickets.filter((t) => t.monthKey === selectedMonth);
   const openTickets = monthTickets.filter((t) => t.status !== 'Solved');
@@ -34,6 +38,31 @@ function SuperAdminOverviewPage({
   const staffAccounts = accounts.filter(
     (acc) => acc.role === 'admin' || acc.role === 'super_admin'
   );
+
+  // Automatically sorted ascending by Apartment number (Apt A-001, Apt A-002, ...)
+  const sortedResidents = accounts
+    .filter((acc) => acc.role === 'resident')
+    .sort((a, b) =>
+      (a.unit || '').localeCompare(b.unit || '', undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+    );
+
+  const filteredResidents = sortedResidents.filter((res) => {
+    if (!residentSearch.trim()) return true;
+    const q = residentSearch.toLowerCase();
+    return (
+      (res.unit || '').toLowerCase().includes(q) ||
+      (res.name || '').toLowerCase().includes(q) ||
+      (res.email || '').toLowerCase().includes(q) ||
+      (res.phone || '').toLowerCase().includes(q)
+    );
+  });
+
+  const displayedResidents = showAllResidents
+    ? filteredResidents
+    : sortedResidents.slice(0, 10);
 
   const handleAddStaff = (e) => {
     e.preventDefault();
@@ -74,6 +103,16 @@ function SuperAdminOverviewPage({
         created.role === 'super_admin' ? 'Super Admin' : 'Maintenance Admin'
       } access and their chosen login password.`
     );
+  };
+
+  const handleRemoveResident = (res) => {
+    if (!onDeleteResidentAccount) return;
+    const confirmed = window.confirm(
+      `Remove ${res.name} (${res.unit}) from the resident directory? Their past maintenance tickets will remain in the logs.`
+    );
+    if (confirmed) {
+      onDeleteResidentAccount(res.id);
+    }
   };
 
   return (
@@ -291,7 +330,8 @@ function SuperAdminOverviewPage({
           </div>
         </div>
 
-        <div className="ph-card" style={{ padding: '1.5rem' }}>
+        {/* Staff & Admin Accounts */}
+        <div className="ph-card" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
           <div style={{ marginBottom: '1.1rem' }}>
             <span
               style={{
@@ -512,6 +552,178 @@ function SuperAdminOverviewPage({
               </tbody>
             </table>
           </div>
+        </div>
+
+        {/* Resident Directory (Sorted by Apartment, Top 10 + All Users link) */}
+        <div className="ph-card" style={{ padding: '1.5rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-end',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              marginBottom: '1.1rem',
+            }}
+          >
+            <div>
+              <span
+                style={{
+                  display: 'inline-block',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.09em',
+                  color: 'var(--accent-gold)',
+                  marginBottom: '0.3rem',
+                }}
+              >
+                TENANT OCCUPANCY • ORDERED BY APARTMENT
+              </span>
+              <h2 style={{ margin: '0 0 0.25rem', fontSize: '1.15rem', fontWeight: 700 }}>
+                {showAllResidents
+                  ? `All Resident Users (${sortedResidents.length})`
+                  : 'Resident Directory (First 10 Apartments)'}
+              </h2>
+              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                Suspend portal access or remove moved-out tenants while preserving
+                historical unit maintenance logs.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              {showAllResidents && (
+                <input
+                  type="text"
+                  className="ph-input"
+                  style={{ width: '210px', padding: '0.45rem 0.75rem', fontSize: '0.82rem' }}
+                  placeholder="Search unit, name, phone..."
+                  value={residentSearch}
+                  onChange={(e) => setResidentSearch(e.target.value)}
+                />
+              )}
+
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ padding: '0.45rem 0.85rem', fontSize: '0.82rem' }}
+                onClick={() => {
+                  setShowAllResidents((prev) => !prev);
+                  setResidentSearch('');
+                }}
+              >
+                {showAllResidents
+                  ? '← Show First 10 Apartments'
+                  : `All Users (${sortedResidents.length}) →`}
+              </button>
+            </div>
+          </div>
+
+          {displayedResidents.length === 0 ? (
+            <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: 0 }}>
+              No resident accounts match your current view.
+            </p>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  fontSize: '0.85rem',
+                  textAlign: 'left',
+                }}
+              >
+                <thead>
+                  <tr
+                    style={{
+                      borderBottom: '1px solid var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                      fontSize: '0.75rem',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    <th style={{ padding: '0.6rem 0.5rem' }}>Apartment</th>
+                    <th style={{ padding: '0.6rem 0.5rem' }}>Resident Name</th>
+                    <th style={{ padding: '0.6rem 0.5rem' }}>Email</th>
+                    <th style={{ padding: '0.6rem 0.5rem' }}>Phone</th>
+                    <th style={{ padding: '0.6rem 0.5rem' }}>Status</th>
+                    <th style={{ padding: '0.6rem 0.5rem' }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {displayedResidents.map((res) => (
+                    <tr
+                      key={res.id}
+                      style={{ borderBottom: '1px solid var(--border-subtle)' }}
+                    >
+                      <td
+                        style={{
+                          padding: '0.7rem 0.5rem',
+                          fontWeight: 700,
+                          color: 'var(--accent-gold)',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {res.unit}
+                      </td>
+                      <td style={{ padding: '0.7rem 0.5rem', fontWeight: 600 }}>
+                        {res.name}
+                      </td>
+                      <td style={{ padding: '0.7rem 0.5rem' }}>{res.email}</td>
+                      <td style={{ padding: '0.7rem 0.5rem', whiteSpace: 'nowrap' }}>
+                        {res.phone}
+                      </td>
+                      <td style={{ padding: '0.7rem 0.5rem' }}>
+                        <span
+                          style={{
+                            padding: '0.2rem 0.55rem',
+                            borderRadius: '999px',
+                            fontSize: '0.74rem',
+                            fontWeight: 600,
+                            background:
+                              res.status === 'active'
+                                ? 'rgba(16, 185, 129, 0.14)'
+                                : 'rgba(239, 68, 68, 0.14)',
+                            color:
+                              res.status === 'active' ? '#34D399' : '#F87171',
+                          }}
+                        >
+                          {res.status === 'active' ? 'Active' : 'Suspended'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '0.7rem 0.5rem', whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'flex', gap: '0.45rem' }}>
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            style={{ padding: '0.35rem 0.7rem', fontSize: '0.76rem' }}
+                            onClick={() =>
+                              onToggleAccountStatus && onToggleAccountStatus(res.id)
+                            }
+                          >
+                            {res.status === 'active' ? 'Suspend' : 'Activate'}
+                          </button>
+
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            style={{
+                              padding: '0.35rem 0.7rem',
+                              fontSize: '0.76rem',
+                              color: '#F87171',
+                              borderColor: 'rgba(248, 113, 113, 0.35)',
+                            }}
+                            onClick={() => handleRemoveResident(res)}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </section>
