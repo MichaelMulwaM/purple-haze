@@ -52,6 +52,7 @@ export function App() {
   const [tickets, setTickets] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
 
   const routeByRole = (user) => {
     setCurrentUser(user);
@@ -64,6 +65,7 @@ export function App() {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
         setCurrentUser(null);
+        setAuthChecking(false);
         return;
       }
       try {
@@ -74,6 +76,7 @@ export function App() {
             await signOut(auth);
             setCurrentUser(null);
             setCurrentView('signin');
+            setAuthChecking(false);
             return;
           }
           setCurrentUser(profile);
@@ -82,9 +85,13 @@ export function App() {
               ? getDefaultViewForRole(profile.role)
               : prev
           );
+        } else {
+          setCurrentUser(null);
         }
       } catch (err) {
         console.error('Failed to load user profile:', err);
+      } finally {
+        setAuthChecking(false);
       }
     });
 
@@ -386,90 +393,109 @@ export function App() {
   return (
     <ThemeProvider>
       <div className="ph-app">
-        <Navbar
-          currentView={currentView}
-          onNavigate={handleNavClick}
-          onBrandClick={handleBrandClick}
-          navItems={navItems}
-          portalTag="KILELESHWA • NAIROBI"
-          rightAction={rightAction}
-          currentUser={currentUser}
-        />
-
-        <main style={{ flex: 1 }}>
-          {currentView === 'landing' && (
-            <LandingPage
+        {authChecking ? (
+          <div
+            style={{
+              minHeight: '100vh',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'var(--bg-canvas)',
+              color: 'var(--text-secondary)',
+              fontSize: '0.88rem',
+              letterSpacing: '0.06em',
+            }}
+          >
+            Restoring Purple Haze session...
+          </div>
+        ) : (
+          <>
+            <Navbar
+              currentView={currentView}
+              onNavigate={handleNavClick}
+              onBrandClick={handleBrandClick}
+              navItems={navItems}
+              portalTag="KILELESHWA • NAIROBI"
+              rightAction={rightAction}
               currentUser={currentUser}
-              onGoToDashboard={() => {
-                setCurrentView(getDefaultViewForRole(currentUser?.role));
-                scrollToTop();
-              }}
-              onNavigateToPortal={() => {
-                setCurrentView('signin');
-                scrollToTop();
-              }}
-              onSubmitVisitorReport={handleVisitorReport}
             />
-          )}
 
-          {currentView === 'signin' && (
-            <SignInPage
-              onLoginSuccess={routeByRole}
-              onRegisterResident={handleRegisterResident}
-              onBackToLanding={() => {
-                setCurrentView('landing');
-                scrollToTop();
-              }}
-            />
-          )}
+            <main style={{ flex: 1 }}>
+              {currentView === 'landing' && (
+                <LandingPage
+                  currentUser={currentUser}
+                  onGoToDashboard={() => {
+                    setCurrentView(getDefaultViewForRole(currentUser?.role));
+                    scrollToTop();
+                  }}
+                  onNavigateToPortal={() => {
+                    setCurrentView('signin');
+                    scrollToTop();
+                  }}
+                  onSubmitVisitorReport={handleVisitorReport}
+                />
+              )}
 
-          {currentView === 'resident' && (
-            <ResidentPortalPage
-              currentUser={currentUser}
-              tickets={tickets}
-              onCreateTicket={handleCreateTicket}
-              onAddFollowUp={handleAddFollowUp}
-            />
-          )}
+              {currentView === 'signin' && (
+                <SignInPage
+                  onLoginSuccess={routeByRole}
+                  onRegisterResident={handleRegisterResident}
+                  onBackToLanding={() => {
+                    setCurrentView('landing');
+                    scrollToTop();
+                  }}
+                />
+              )}
 
-          {currentView === 'admin' && (
-            <MaintenanceAdminPage
-              currentUser={currentUser}
-              tickets={tickets}
-              onUpdateTicket={handleUpdateTicket}
-            />
-          )}
+              {currentView === 'resident' && (
+                <ResidentPortalPage
+                  currentUser={currentUser}
+                  tickets={tickets}
+                  onCreateTicket={handleCreateTicket}
+                  onAddFollowUp={handleAddFollowUp}
+                />
+              )}
 
-          {currentView === 'super_overview' && (
-            <SuperAdminOverviewPage
-              tickets={tickets}
-              accounts={accounts}
-              onCreateAdminAccount={handleCreateAdminAccount}
-              onToggleAccountStatus={handleToggleAccountStatus}
-              onDeleteResidentAccount={handleDeleteResidentAccount}
-              onOpenLogs={() => {
-                setCurrentView('super_logs');
-                scrollToTop();
-              }}
-            />
-          )}
+              {currentView === 'admin' && (
+                <MaintenanceAdminPage
+                  currentUser={currentUser}
+                  tickets={tickets}
+                  onUpdateTicket={handleUpdateTicket}
+                />
+              )}
 
-          {currentView === 'super_logs' && (
-            <SuperAdminLogsPage
-              tickets={tickets}
-              accounts={accounts}
-              onCreateAdminAccount={handleCreateAdminAccount}
-              onBackToOverview={() => {
-                setCurrentView('super_overview');
-                scrollToTop();
-              }}
-            />
-          )}
-        </main>
+              {currentView === 'super_overview' && (
+                <SuperAdminOverviewPage
+                  tickets={tickets}
+                  accounts={accounts}
+                  onCreateAdminAccount={handleCreateAdminAccount}
+                  onToggleAccountStatus={handleToggleAccountStatus}
+                  onDeleteResidentAccount={handleDeleteResidentAccount}
+                  onOpenLogs={() => {
+                    setCurrentView('super_logs');
+                    scrollToTop();
+                  }}
+                />
+              )}
 
-        <div id="contact-footer">
-          <Footer />
-        </div>
+              {currentView === 'super_logs' && (
+                <SuperAdminLogsPage
+                  tickets={tickets}
+                  accounts={accounts}
+                  onCreateAdminAccount={handleCreateAdminAccount}
+                  onBackToOverview={() => {
+                    setCurrentView('super_overview');
+                    scrollToTop();
+                  }}
+                />
+              )}
+            </main>
+
+            <div id="contact-footer">
+              <Footer />
+            </div>
+          </>
+        )}
       </div>
     </ThemeProvider>
   );
