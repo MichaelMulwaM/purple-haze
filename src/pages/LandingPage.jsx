@@ -6,6 +6,8 @@ const VISITOR_ZONES = [
   'Gym & Pool',
 ];
 
+const HERO_IMAGE_URL = '/images/purple-haze-hero-4.png';
+
 function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
   const [zone, setZone] = useState('Common Areas');
   const [title, setTitle] = useState('');
@@ -60,8 +62,18 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
   return (
     <div>
       {/* Hero Section */}
-      <section className="hero-compact">
-        <div className="ph-container">
+      <section
+        className="hero-compact"
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          paddingBottom: '3.75rem',
+          backgroundImage: `linear-gradient(90deg, rgba(10, 12, 20, 0.90) 0%, rgba(10, 12, 20, 0.65) 52%, rgba(10, 12, 20, 0.25) 100%), url("${HERO_IMAGE_URL}")`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center 28%',
+        }}
+      >
+        <div className="ph-container" style={{ position: 'relative', zIndex: 1 }}>
           <h1
             className="hero-title"
             style={{
