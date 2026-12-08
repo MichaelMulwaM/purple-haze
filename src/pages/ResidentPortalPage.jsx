@@ -35,11 +35,17 @@ function ResidentPortalPage({
   const [openFollowUpId, setOpenFollowUpId] = useState(null);
 
   const myTickets = tickets.filter((t) => {
-    if (!currentUser) return true;
-    const isMine =
-      t.submittedByEmail === currentUser.email ||
-      (currentUser.unit && t.unit === currentUser.unit);
-    return isMine || t.zone !== 'Apartment / Unit (Private)';
+    if (!currentUser) return false;
+    const matchesUserId =
+      Boolean(currentUser.id) && t.submittedById === currentUser.id;
+    const matchesEmail =
+      Boolean(currentUser.email) &&
+      t.submittedByEmail?.toLowerCase() === currentUser.email.toLowerCase();
+    const matchesUnit =
+      Boolean(currentUser.unit) &&
+      t.unit === currentUser.unit &&
+      t.source !== 'Visitor';
+    return matchesUserId || matchesEmail || matchesUnit;
   });
 
   const filteredTickets =
@@ -84,6 +90,7 @@ function ResidentPortalPage({
       urgency,
       status: 'Pending',
       source: 'Resident',
+      submittedById: currentUser?.id || null,
       submittedBy: currentUser?.name || 'Resident',
       submittedByEmail: currentUser?.email || 'resident@purplehaze.co.ke',
       contactPhone:
