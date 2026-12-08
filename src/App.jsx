@@ -342,6 +342,20 @@ export function App() {
     ];
   }
 
+  const scrollToSection = (targetId) => {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+
+    const navEl = document.querySelector('.ph-navbar');
+    const navHeight = navEl ? navEl.getBoundingClientRect().height : 76;
+    const targetY = Math.max(
+      0,
+      Math.round(el.getBoundingClientRect().top + window.scrollY - navHeight - 12)
+    );
+
+    window.scrollTo({ top: targetY, behavior: 'auto' });
+  };
+
   const handleNavClick = (targetId) => {
     if (
       currentView === 'landing' &&
@@ -349,18 +363,12 @@ export function App() {
         targetId === 'visitor-report' ||
         targetId === 'contact-footer')
     ) {
-      const el = document.getElementById(targetId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'auto', block: 'start' });
-        return;
-      }
+      scrollToSection(targetId);
+      return;
     }
     if (targetId === 'contact-footer') {
-      const footerEl = document.getElementById('contact-footer');
-      if (footerEl) {
-        footerEl.scrollIntoView({ behavior: 'auto', block: 'start' });
-        return;
-      }
+      scrollToSection('contact-footer');
+      return;
     }
     setCurrentView(targetId);
     scrollToTop();
