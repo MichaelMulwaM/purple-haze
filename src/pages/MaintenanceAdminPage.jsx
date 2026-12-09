@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
+import { formatTicketTimestamp } from '../utils/formatDate';
 
 const STATUS_OPTIONS = ['Pending', 'In Progress', 'Needs Follow-Up', 'Solved'];
 
@@ -304,7 +305,7 @@ function MaintenanceAdminPage({
               <div>
                 <div className="ph-label">DATE SUBMITTED</div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                  {selectedTicket.createdAt}
+                  {formatTicketTimestamp(selectedTicket)}
                 </div>
               </div>
               <div>
@@ -436,7 +437,8 @@ function MaintenanceAdminPage({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                   {followUps.map((fu, idx) => {
                     const isCaretakerComment = fu.authorRole === 'caretaker';
-                    const commenterName = fu.author || (isCaretakerComment ? 'Caretaker' : 'Resident');
+                    const commenterName =
+                      fu.author || (isCaretakerComment ? 'Caretaker' : 'Resident');
 
                     return (
                       <div
@@ -793,7 +795,7 @@ function MaintenanceAdminPage({
                       fontSize: '0.78rem',
                     }}
                   >
-                    {t.createdAt}
+                    {formatTicketTimestamp(t)}
                   </td>
                 </tr>
               );

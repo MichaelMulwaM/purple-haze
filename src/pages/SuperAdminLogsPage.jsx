@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
+import { formatTicketTimestamp } from '../utils/formatDate';
 
 const MONTH_TABS = [
   { key: '2026-12', label: 'DEC 2026' },
@@ -15,19 +16,6 @@ function formatReporterLabel(ticket) {
   }
   const name = ticket.submittedBy || 'Resident';
   return ticket.unit ? `${name} (${ticket.unit})` : name;
-}
-
-function formatTicketDate(ticket) {
-  if (ticket?.createdAt) return ticket.createdAt;
-  if (ticket?.createdTimestamp?.toDate) {
-    return ticket.createdTimestamp.toDate().toLocaleDateString('en-KE', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  }
-  if (ticket?.monthKey) return ticket.monthKey;
-  return 'Dec 2026';
 }
 
 function classifyIssueCategory(ticket) {
@@ -108,7 +96,7 @@ function SuperAdminLogsPage({
       t.urgency || '',
       t.status || '',
       `"${(t.contactPhone || '').replace(/"/g, '""')}"`,
-      `"${formatTicketDate(t).replace(/"/g, '""')}"`,
+      `"${formatTicketTimestamp(t).replace(/"/g, '""')}"`,
       t.monthKey || '',
     ]);
     const csv =
@@ -234,7 +222,7 @@ function SuperAdminLogsPage({
               <div>
                 <div className="ph-label">DATE SUBMITTED</div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                  {formatTicketDate(inspectedTicket)}
+                  {formatTicketTimestamp(inspectedTicket)}
                 </div>
               </div>
               <div>
@@ -707,7 +695,7 @@ function SuperAdminLogsPage({
                             fontSize: '0.78rem',
                           }}
                         >
-                          {formatTicketDate(t)}
+                          {formatTicketTimestamp(t)}
                         </td>
                       </tr>
                     );

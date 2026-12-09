@@ -175,6 +175,7 @@ export function App() {
 
   const handleVisitorReport = async (visitorPayload) => {
     const ticketId = `TKT-${Math.floor(4900 + Math.random() * 900)}`;
+    const now = new Date();
     const newTicket = {
       id: ticketId,
       title: visitorPayload.title,
@@ -189,7 +190,8 @@ export function App() {
       contactPhone: visitorPayload.contactPhone,
       photoName: visitorPayload.photoName || null,
       photoUrl: visitorPayload.photoUrl || null,
-      createdAt: new Date().toLocaleDateString('en-KE', {
+      createdAtIso: now.toISOString(),
+      createdAt: now.toLocaleDateString('en-KE', {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
@@ -210,17 +212,20 @@ export function App() {
   const handleCreateTicket = async (newTicket) => {
     const ticketId =
       newTicket.id || `TKT-${Math.floor(4900 + Math.random() * 900)}`;
+    const now = new Date();
     const payload = {
       ...newTicket,
       id: ticketId,
       monthKey: newTicket.monthKey || getCurrentMonthKey(),
+      createdAtIso: newTicket.createdAtIso || now.toISOString(),
       createdAt:
-        newTicket.createdAt ||
-        new Date().toLocaleDateString('en-KE', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-        }),
+        newTicket.createdAt && newTicket.createdAt !== 'Just now'
+          ? newTicket.createdAt
+          : now.toLocaleDateString('en-KE', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            }),
       followUps: newTicket.followUps || [],
       createdTimestamp: serverTimestamp(),
     };

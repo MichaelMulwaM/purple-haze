@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
+import { formatTicketTimestamp } from '../utils/formatDate';
 
 const ZONES_LIST = [
   'Apartment / Unit (Private)',
@@ -8,19 +9,6 @@ const ZONES_LIST = [
   'Parking & Generator',
   'Gym & Pool',
 ];
-
-function formatTicketDate(ticket) {
-  if (ticket?.createdAt) return ticket.createdAt;
-  if (ticket?.createdTimestamp?.toDate) {
-    return ticket.createdTimestamp.toDate().toLocaleDateString('en-KE', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  }
-  if (ticket?.monthKey) return ticket.monthKey;
-  return 'Dec 2026';
-}
 
 function SuperAdminOverviewPage({
   tickets = [],
@@ -246,7 +234,7 @@ function SuperAdminOverviewPage({
               <div>
                 <div className="ph-label">DATE LOGGED</div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                  {formatTicketDate(inspectedTicket)}
+                  {formatTicketTimestamp(inspectedTicket)}
                 </div>
               </div>
               <div>
@@ -591,7 +579,7 @@ function SuperAdminOverviewPage({
                     >
                       {t.zone} • {t.unit} • Logged{' '}
                       <strong style={{ color: 'var(--text-primary)' }}>
-                        {formatTicketDate(t)}
+                        {formatTicketTimestamp(t)}
                       </strong>
                     </div>
 
@@ -903,7 +891,7 @@ function SuperAdminOverviewPage({
                           {isVisitor
                             ? `${t.submittedBy || 'Anonymous Visitor'} • ${t.zone}`
                             : `${t.submittedBy || 'Resident'} (${t.unit}) • ${t.zone}`}{' '}
-                          • {formatTicketDate(t)} • {t.contactPhone}
+                          - {formatTicketTimestamp(t)} • {t.contactPhone}
                         </span>
                         <StatusBadge status={t.status} />
                       </div>

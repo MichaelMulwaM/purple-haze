@@ -5,6 +5,7 @@ import {
   generateTicketSafetyPrecaution,
   getTicketPrecaution,
 } from '../utils/aiPrecaution';
+import { formatTicketTimestamp } from '../utils/formatDate';
 
 const ZONES = [
   'Apartment / Unit (Private)',
@@ -132,6 +133,7 @@ function ResidentPortalPage({
         urgency,
       });
 
+      const now = new Date();
       const newTicket = {
         id: `TKT-${Math.floor(4900 + Math.random() * 900)}`,
         title: cleanTitle,
@@ -151,7 +153,12 @@ function ResidentPortalPage({
           contactPhone.trim() || currentUser?.phone || '+254 712 000 000',
         photoName: photoName || null,
         photoUrl: photoUrl || null,
-        createdAt: 'Just now',
+        createdAtIso: now.toISOString(),
+        createdAt: now.toLocaleDateString('en-KE', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
         monthKey: '2026-12',
         caretakerNote: 'Awaiting caretaker triage at Purple Haze desk.',
         aiAdvice,
@@ -269,7 +276,7 @@ function ResidentPortalPage({
                 marginTop: '0.2rem',
               }}
             >
-              {t.zone} • {t.unit} • Logged {t.createdAt}
+              {t.zone} • {t.unit} • Logged {formatTicketTimestamp(t)}
             </div>
           </div>
 
@@ -519,7 +526,7 @@ function ResidentPortalPage({
               }}
             >
               {selectedTicket.zone} • {selectedTicket.unit} • Logged{' '}
-              {selectedTicket.createdAt}
+              {formatTicketTimestamp(selectedTicket)}
             </div>
 
             {selectedTicket.photoUrl && (
@@ -1105,7 +1112,6 @@ function ResidentPortalPage({
           </div>
         ) : (
           <div>
-            {/* Status Filter Pills + Recent (8) vs All Tickets (By Month) Toggle */}
             <div
               style={{
                 display: 'flex',
@@ -1251,7 +1257,9 @@ function ResidentPortalPage({
                         color: 'var(--text-secondary)',
                       }}
                     >
-                      Showing the latest <strong style={{ color: 'var(--text-primary)' }}>8</strong> tickets.{' '}
+                      Showing the latest{' '}
+                      <strong style={{ color: 'var(--text-primary)' }}>8</strong>{' '}
+                      tickets.{' '}
                       <strong style={{ color: 'var(--accent-gold)' }}>
                         {filteredTickets.length - 8} more
                       </strong>{' '}
