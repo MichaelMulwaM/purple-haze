@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import AccountSettingsModal from './AccountSettingsModal';
 
@@ -19,10 +19,43 @@ function Navbar({
 }) {
   const { theme, toggleTheme } = useTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuContainerRef = useRef(null);
 
   const roleLabel = currentUser
     ? ROLE_LABELS[currentUser.role] || currentUser.role
     : '';
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const handleClickOutside = (event) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(event.target)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [menuOpen]);
+
+  const handleOpenPasswordModal = () => {
+    setMenuOpen(false);
+    setSettingsOpen(true);
+  };
 
   return (
     <>
@@ -111,47 +144,157 @@ function Navbar({
             }}
           >
             {currentUser && (
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                title="Open Account Settings & Password"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.35rem 0.7rem',
-                  borderRadius: '999px',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  background: 'var(--bg-canvas)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                  cursor: 'pointer',
-                }}
-              >
-                <span
+              <div ref={menuContainerRef} style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-label="Account options and password settings"
                   style={{
-                    width: '7px',
-                    height: '7px',
-                    borderRadius: '50%',
-                    background: '#34D399',
-                  }}
-                />
-                <span>{currentUser.name || currentUser.email}</span>
-                <span style={{ color: 'var(--accent-gold)', fontSize: '0.72rem' }}>
-                  • {roleLabel}
-                </span>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    fontSize: '0.75rem',
-                    color: 'var(--text-secondary)',
-                    marginLeft: '0.1rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.38rem 0.8rem',
+                    borderRadius: '999px',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    background: 'var(--bg-canvas)',
+                    border: menuOpen
+                      ? '1px solid rgba(212, 175, 55, 0.65)'
+                      : '1px solid var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                    cursor: 'pointer',
                   }}
                 >
-                  ⚙
-                </span>
-              </button>
+                  <span
+                    style={{
+                      width: '7px',
+                      height: '7px',
+                      borderRadius: '50%',
+                      background: '#34D399',
+                    }}
+                  />
+                  <span>{currentUser.name || currentUser.email}</span>
+                  <span style={{ color: 'var(--accent-gold)', fontSize: '0.72rem' }}>
+                    • {roleLabel}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      fontSize: '0.7rem',
+                      color: 'var(--accent-gold)',
+                      marginLeft: '0.15rem',
+                      transform: menuOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.15s ease',
+                      display: 'inline-block',
+                    }}
+                  >
+                    ▾
+                  </span>
+                </button>
+
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    className="ph-card"
+                    style={{
+                      position: 'absolute',
+                      right: 0,
+                      top: 'calc(100% + 0.45rem)',
+                      width: '240px',
+                      padding: '0.65rem',
+                      zIndex: 900,
+                      border: '1px solid rgba(212, 175, 55, 0.35)',
+                      boxShadow: '0 16px 36px rgba(0, 0, 0, 0.45)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        padding: '0.4rem 0.55rem 0.6rem',
+                        marginBottom: '0.4rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: '0.82rem',
+                          fontWeight: 700,
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        {currentUser.name || 'Signed-in User'}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '0.72rem',
+                          color: 'var(--text-secondary)',
+                          marginTop: '0.15rem',
+                          wordBreak: 'break-all',
+                        }}
+                      >
+                        {roleLabel}
+                        {currentUser.unit ? ` • ${currentUser.unit}` : ''}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleOpenPasswordModal}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem',
+                        padding: '0.55rem 0.65rem',
+                        borderRadius: '8px',
+                        border: 'none',
+                        background: 'rgba(212, 175, 55, 0.1)',
+                        color: 'var(--accent-gold)',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span>Change Password</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+
+                    {rightAction && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          rightAction.onClick();
+                        }}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.5rem',
+                          padding: '0.5rem 0.65rem',
+                          marginTop: '0.3rem',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: 'transparent',
+                          color: 'var(--text-secondary)',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <span>{rightAction.label}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
 
             {rightAction && (
