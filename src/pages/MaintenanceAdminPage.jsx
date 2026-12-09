@@ -15,6 +15,11 @@ function getMonthLabel(monthKey) {
   return MONTH_LABELS[monthKey] || monthKey;
 }
 
+function getCaretakerDisplayName(currentUser) {
+  if (!currentUser) return 'Caretaker';
+  return currentUser.name || currentUser.email || 'Caretaker';
+}
+
 function MaintenanceAdminPage({
   currentUser = null,
   tickets = [],
@@ -32,6 +37,7 @@ function MaintenanceAdminPage({
 
   const [statusDraft, setStatusDraft] = useState('Pending');
   const [noteDraft, setNoteDraft] = useState('');
+  const [caretakerCommentDraft, setCaretakerCommentDraft] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
 
   const availableMonths = Array.from(
@@ -84,6 +90,7 @@ function MaintenanceAdminPage({
     if (selectedTicket) {
       setStatusDraft(selectedTicket.status);
       setNoteDraft(selectedTicket.caretakerNote || '');
+      setCaretakerCommentDraft('');
       setSavedNotice('');
       setShowFullPhoto(false);
     }
@@ -93,19 +100,50 @@ function MaintenanceAdminPage({
     e.preventDefault();
     if (!selectedTicket) return;
 
-    if (onUpdateTicket) {
-      onUpdateTicket(selectedTicket.id, {
-        status: statusDraft,
-        caretakerNote: noteDraft.trim(),
-      });
+    const caretakerName = getCaretakerDisplayName(currentUser);
+    const trimmedComment = caretakerCommentDraft.trim();
+    const existingFollowUps = Array.isArray(selectedTicket.followUps)
+      ? selectedTicket.followUps
+      : [];
+
+    const updates = {
+      status: statusDraft,
+      caretakerNote: noteDraft.trim(),
+      lastUpdatedBy: caretakerName,
+    };
+
+    if (trimmedComment) {
+      updates.followUps = [
+        ...existingFollowUps,
+        {
+          author: caretakerName,
+          authorRole: 'caretaker',
+          note: trimmedComment,
+          createdAt: new Date().toLocaleDateString('en-KE', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }),
+        },
+      ];
     }
-    setSavedNotice(`Updated ${selectedTicket.id} (${statusDraft})`);
+
+    if (onUpdateTicket) {
+      onUpdateTicket(selectedTicket.id, updates);
+    }
+    setCaretakerCommentDraft('');
+    setSavedNotice(
+      trimmedComment
+        ? `Updated ${selectedTicket.id} (${statusDraft}) • Comment logged by ${caretakerName}`
+        : `Updated ${selectedTicket.id} (${statusDraft})`
+    );
   };
 
   if (selectedTicket) {
     const followUps = Array.isArray(selectedTicket.followUps)
       ? selectedTicket.followUps
       : [];
+    const activeCaretakerName = getCaretakerDisplayName(currentUser);
 
     return (
       <section style={{ padding: '1.75rem 0 3.25rem' }}>
@@ -393,47 +431,79 @@ function MaintenanceAdminPage({
             {followUps.length > 0 && (
               <div style={{ marginBottom: '1.4rem' }}>
                 <div className="ph-label" style={{ color: '#A78BFA' }}>
-                  ↳ RESIDENT FOLLOW-UP NOTES ({followUps.length})
+                  ↳ FOLLOW-UP THREAD & CARETAKER COMMENTS ({followUps.length})
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  {followUps.map((fu, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        padding: '0.85rem 1rem',
-                        borderRadius: '8px',
-                        borderLeft: '3px solid #A78BFA',
-                        background: 'rgba(139, 92, 246, 0.08)',
-                        fontSize: '0.86rem',
-                      }}
-                    >
-                      <span style={{ fontStyle: 'italic' }}>“{fu.note}”</span> —{' '}
-                      <strong>{fu.author}</strong>
-                      {fu.reopened && (
-                        <span
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                  {followUps.map((fu, idx) => {
+                    const isCaretakerComment = fu.authorRole === 'caretaker';
+                    const commenterName = fu.author || (isCaretakerComment ? 'Caretaker' : 'Resident');
+
+                    return (
+                      <div
+                        key={idx}
+                        style={{
+                          padding: '0.85rem 1rem',
+                          borderRadius: '8px',
+                          borderLeft: isCaretakerComment
+                            ? '3px solid var(--accent-gold)'
+                            : '3px solid #A78BFA',
+                          background: isCaretakerComment
+                            ? 'rgba(212, 175, 55, 0.08)'
+                            : 'rgba(139, 92, 246, 0.08)',
+                          fontSize: '0.86rem',
+                        }}
+                      >
+                        <div
                           style={{
-                            marginLeft: '0.45rem',
-                            fontSize: '0.7rem',
-                            fontWeight: 700,
-                            color: 'var(--accent-gold)',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '0.4rem',
+                            marginBottom: '0.3rem',
                           }}
                         >
-                          [Reopened Ticket]
-                        </span>
-                      )}
-                      {fu.createdAt && (
-                        <span
-                          style={{
-                            marginLeft: '0.45rem',
-                            fontSize: '0.74rem',
-                            color: 'var(--text-secondary)',
-                          }}
-                        >
-                          - {fu.createdAt}
-                        </span>
-                      )}
-                    </div>
-                  ))}
+                          <span
+                            style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              color: isCaretakerComment
+                                ? 'var(--accent-gold)'
+                                : '#C4B5FD',
+                            }}
+                          >
+                            {isCaretakerComment
+                              ? `CARETAKER • ${commenterName}`
+                              : `RESIDENT • ${commenterName}`}
+                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            {fu.reopened && (
+                              <span
+                                style={{
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  color: 'var(--accent-gold)',
+                                }}
+                              >
+                                [Reopened Ticket]
+                              </span>
+                            )}
+                            {fu.createdAt && (
+                              <span
+                                style={{
+                                  fontSize: '0.74rem',
+                                  color: 'var(--text-secondary)',
+                                }}
+                              >
+                                {fu.createdAt}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span style={{ fontStyle: 'italic' }}>“{fu.note}”</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -461,7 +531,11 @@ function MaintenanceAdminPage({
                     UPDATE TICKET STATUS & NOTES
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                    Changes update the queue and resident ticket view immediately.
+                    Posting as{' '}
+                    <strong style={{ color: 'var(--accent-gold)' }}>
+                      {activeCaretakerName}
+                    </strong>{' '}
+                    — caretaker comments are stamped with your name on the ticket.
                   </div>
                 </div>
                 <span
@@ -512,6 +586,20 @@ function MaintenanceAdminPage({
                     placeholder="Technician scheduled, parts ordered, or resolution summary..."
                     value={noteDraft}
                     onChange={(e) => setNoteDraft(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label className="ph-label" htmlFor="dossier-caretaker-comment">
+                    ADD CARETAKER FOLLOW-UP COMMENT ({activeCaretakerName})
+                  </label>
+                  <input
+                    id="dossier-caretaker-comment"
+                    type="text"
+                    className="ph-input"
+                    placeholder={`Log a follow-up update attributed to ${activeCaretakerName}...`}
+                    value={caretakerCommentDraft}
+                    onChange={(e) => setCaretakerCommentDraft(e.target.value)}
                   />
                 </div>
 
@@ -595,6 +683,10 @@ function MaintenanceAdminPage({
                 Array.isArray(t.followUps) && t.followUps.length > 0
                   ? t.followUps[t.followUps.length - 1]
                   : null;
+              const latestPrefix =
+                latestNote?.authorRole === 'caretaker'
+                  ? `Caretaker (${latestNote.author})`
+                  : latestNote?.author || 'Follow-up';
 
               return (
                 <tr
@@ -683,7 +775,9 @@ function MaintenanceAdminPage({
                       }}
                     >
                       {t.zone}
-                      {latestNote ? ` • Follow-up: “${latestNote.note}”` : ''}
+                      {latestNote
+                        ? ` • ${latestPrefix}: “${latestNote.note}”`
+                        : ''}
                     </div>
                   </td>
                   <td>
