@@ -30,6 +30,20 @@ function formatTicketDate(ticket) {
   return 'Dec 2026';
 }
 
+function classifyIssueCategory(ticket) {
+  const text = `${ticket.title || ''} ${ticket.description || ''} ${ticket.zone || ''}`;
+  if (/plumb|water|tap|sink|heater|leak|pipe|drain|toilet|bath/i.test(text)) {
+    return 'Plumbing';
+  }
+  if (/light|power|generator|electrical|switch|socket|voltage|outage/i.test(text)) {
+    return 'Electrical';
+  }
+  if (/lift|elevator|gym|pool|parking|gate/i.test(text)) {
+    return 'Lifts & Gym';
+  }
+  return 'Others';
+}
+
 function SuperAdminLogsPage({
   tickets = [],
   accounts = [],
@@ -358,34 +372,43 @@ function SuperAdminLogsPage({
     );
   }
 
-  const totalCount = Math.max(tickets.length, 1);
+  const categoryCounts = tickets.reduce(
+    (acc, t) => {
+      const cat = classifyIssueCategory(t);
+      acc[cat] = (acc[cat] || 0) + 1;
+      return acc;
+    },
+    { Plumbing: 0, Electrical: 0, 'Lifts & Gym': 0, Others: 0 }
+  );
+
+  const totalCategoryItems = Object.values(categoryCounts).reduce(
+    (sum, n) => sum + n,
+    0
+  );
+
   const plumbingPct =
-    Math.round(
-      (tickets.filter((t) => /plumb|water|tap|sink|heater/i.test(t.title + t.zone)).length /
-        totalCount) *
-        100
-    ) || 40;
+    totalCategoryItems > 0
+      ? Math.round((categoryCounts.Plumbing / totalCategoryItems) * 100)
+      : 40;
   const electricalPct =
-    Math.round(
-      (tickets.filter((t) => /light|power|generator|lift|sensor/i.test(t.title + t.zone))
-        .length /
-        totalCount) *
-        100
-    ) || 30;
+    totalCategoryItems > 0
+      ? Math.round((categoryCounts.Electrical / totalCategoryItems) * 100)
+      : 30;
   const liftsPct =
-    Math.round(
-      (tickets.filter((t) => /lift|elevator|gym|pool/i.test(t.title + t.zone)).length /
-        totalCount) *
-        100
-    ) || 20;
-  const generalPct = Math.max(5, 100 - plumbingPct - electricalPct - liftsPct);
+    totalCategoryItems > 0
+      ? Math.round((categoryCounts['Lifts & Gym'] / totalCategoryItems) * 100)
+      : 20;
+  const othersPct =
+    totalCategoryItems > 0
+      ? Math.max(0, 100 - plumbingPct - electricalPct - liftsPct)
+      : 10;
 
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
   const seg1 = (plumbingPct / 100) * circumference;
   const seg2 = (electricalPct / 100) * circumference;
   const seg3 = (liftsPct / 100) * circumference;
-  const seg4 = (generalPct / 100) * circumference;
+  const seg4 = (othersPct / 100) * circumference;
 
   const staffList = accounts.filter(
     (a) => a.role === 'admin' || a.role === 'super_admin'
@@ -810,7 +833,7 @@ function SuperAdminLogsPage({
                   cy="72"
                   r={radius}
                   fill="none"
-                  stroke="#64748B"
+                  stroke="#34D399"
                   strokeWidth="16"
                   strokeDasharray={`${seg4} ${circumference}`}
                   strokeDashoffset={`${-(seg1 + seg2 + seg3)}`}
@@ -828,10 +851,18 @@ function SuperAdminLogsPage({
                 color: 'var(--text-secondary)',
               }}
             >
-              <div>● Plumbing ({plumbingPct}%)</div>
-              <div>● Electrical ({electricalPct}%)</div>
-              <div>● Lifts & Gym ({liftsPct}%)</div>
-              <div>● General ({generalPct}%)</div>
+              <div>
+                <span style={{ color: '#D4AF37' }}>●</span> Plumbing ({plumbingPct}%)
+              </div>
+              <div>
+                <span style={{ color: '#A78BFA' }}>●</span> Electrical ({electricalPct}%)
+              </div>
+              <div>
+                <span style={{ color: '#F59E0B' }}>●</span> Lifts & Gym ({liftsPct}%)
+              </div>
+              <div>
+                <span style={{ color: '#34D399' }}>●</span> Others ({othersPct}%)
+              </div>
             </div>
           </div>
 
