@@ -3,12 +3,15 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
+  GoogleAuthProvider,
+  signInWithPopup,
   signOut,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../firebase/config';
 
 const BUILDING_INVITE_CODE = 'PH-KILELESHWA-2026';
+const googleProvider = new GoogleAuthProvider();
 
 function mapFirebaseAuthError(err) {
   switch (err?.code) {
@@ -24,6 +27,10 @@ function mapFirebaseAuthError(err) {
       return 'Please enter a valid email address.';
     case 'auth/too-many-requests':
       return 'Too many failed attempts. Please wait a moment and try again.';
+    case 'auth/popup-closed-by-user':
+      return 'Google sign-in popup was closed before completing.';
+    case 'auth/cancelled-popup-request':
+      return 'Only one sign-in popup can open at a time.';
     default:
       return err?.message || 'Authentication failed. Please try again.';
   }
@@ -155,6 +162,80 @@ function SignInPage({
     }
   };
 
+  const handleGoogleAuth = async () => {
+    setError('');
+    setInfoMessage('');
+
+    const cleanedDigits = unitNumber.replace(/\D/g, '');
+    const hasInvite = inviteCode.trim().toUpperCase() === BUILDING_INVITE_CODE;
+
+    setSubmitting(true);
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const googleUser = cred.user;
+      const userRef = doc(db, 'users', googleUser.uid);
+      const userSnap = await getDoc(userRef);
+
+      if (userSnap.exists()) {
+        const profile = { id: googleUser.uid, ...userSnap.data() };
+        if (profile.status === 'suspended') {
+          await signOut(auth);
+          setError(
+            'This account is currently suspended. Contact property management.'
+          );
+          setSubmitting(false);
+          return;
+        }
+        if (onLoginSuccess) {
+          onLoginSuccess(profile);
+        }
+        return;
+      }
+
+      // First-time Google user: require building invite code + apartment unit to provision resident profile
+      if (!hasInvite || !cleanedDigits) {
+        await signOut(auth);
+        setMode('signup');
+        setEmail(googleUser.email || '');
+        if (googleUser.displayName && !fullName.trim()) {
+          setFullName(googleUser.displayName);
+        }
+        setError(
+          `First-time Google sign-up requires your Apartment / Unit number and invite code ("${BUILDING_INVITE_CODE}"). Fill them below and click "Continue with Google" again.`
+        );
+        setSubmitting(false);
+        return;
+      }
+
+      const formattedUnit = `Apt A-${cleanedDigits.padStart(3, '0')}`;
+      const newResident = {
+        id: googleUser.uid,
+        name: (fullName.trim() || googleUser.displayName || 'Resident').trim(),
+        email: (googleUser.email || '').trim().toLowerCase(),
+        phone: phone.trim() || googleUser.phoneNumber || 'Not provided',
+        unit: formattedUnit,
+        role: 'resident',
+        status: 'active',
+        authProvider: 'google',
+      };
+
+      await setDoc(userRef, {
+        ...newResident,
+        createdAt: serverTimestamp(),
+      });
+
+      if (onRegisterResident) {
+        onRegisterResident(newResident);
+      } else if (onLoginSuccess) {
+        onLoginSuccess(newResident);
+      }
+    } catch (err) {
+      setError(mapFirebaseAuthError(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleForgotPassword = async () => {
     setError('');
     setInfoMessage('');
@@ -224,8 +305,8 @@ function SignInPage({
             }}
           >
             {mode === 'signin'
-              ? 'Sign in with a registered Resident or Admin account.'
-              : 'Register a resident account with your phone number, apartment unit, and building invite code.'}
+              ? 'Sign in with a registered Resident or Admin account, or continue with Google.'
+              : 'Register a resident account with your phone number, apartment unit, and building invite code—or sign up with Google.'}
           </p>
 
           <div
@@ -521,6 +602,79 @@ function SignInPage({
               </button>
             </form>
           )}
+
+          {/* Divider + Google Sign-In / Sign-Up */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.75rem',
+              margin: '1.1rem 0',
+              color: 'var(--text-secondary)',
+              fontSize: '0.74rem',
+              letterSpacing: '0.06em',
+            }}
+          >
+            <div
+              style={{
+                flex: 1,
+                height: '1px',
+                background: 'var(--border-subtle)',
+              }}
+            />
+            <span>OR</span>
+            <div
+              style={{
+                flex: 1,
+                height: '1px',
+                background: 'var(--border-subtle)',
+              }}
+            />
+          </div>
+
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={handleGoogleAuth}
+            disabled={submitting}
+            style={{
+              width: '100%',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.55rem',
+              padding: '0.65rem 1rem',
+              fontSize: '0.84rem',
+              fontWeight: 600,
+            }}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                fill="#4285F4"
+                d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.1C3.23 21.3 7.3 24 12 24z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.62H1.26A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.26 5.38l4.02-3.1z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.3 0 3.23 2.7 1.26 6.62l4.02 3.1c.95-2.85 3.6-4.96 6.72-4.96z"
+              />
+            </svg>
+            <span>
+              {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
+            </span>
+          </button>
         </div>
       </div>
     </section>
