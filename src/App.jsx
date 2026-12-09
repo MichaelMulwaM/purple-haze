@@ -232,17 +232,41 @@ export function App() {
     }
   };
 
-  const handleAddFollowUp = async (ticketId, note, author) => {
+  const handleAddFollowUp = async (
+    ticketId,
+    note,
+    author,
+    options = {}
+  ) => {
     const target = tickets.find(
       (t) => t.id === ticketId || t.firestoreId === ticketId
     );
     const docId = target?.firestoreId || ticketId;
+    const isReopening =
+      Boolean(options.reopenTicket) || target?.status === 'Solved';
+
+    const updates = {
+      status: 'Needs Follow-Up',
+      followUps: arrayUnion({
+        author,
+        note,
+        reopened: isReopening,
+        createdAt: new Date().toLocaleDateString('en-KE', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
+      }),
+      updatedTimestamp: serverTimestamp(),
+    };
+
+    if (isReopening) {
+      updates.reopenedAt = new Date().toISOString();
+      updates.reopenedBy = author;
+    }
 
     try {
-      await updateDoc(doc(db, 'tickets', docId), {
-        status: 'Needs Follow-Up',
-        followUps: arrayUnion({ author, note }),
-      });
+      await updateDoc(doc(db, 'tickets', docId), updates);
     } catch (err) {
       console.error('Failed to add follow-up:', err);
     }
@@ -255,7 +279,10 @@ export function App() {
     const docId = target?.firestoreId || ticketId;
 
     try {
-      await updateDoc(doc(db, 'tickets', docId), updates);
+      await updateDoc(doc(db, 'tickets', docId), {
+        ...updates,
+        updatedTimestamp: serverTimestamp(),
+      });
     } catch (err) {
       console.error('Failed to update ticket:', err);
     }
