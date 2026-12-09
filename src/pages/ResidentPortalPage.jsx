@@ -15,6 +15,17 @@ const ZONES = [
 
 const URGENCIES = ['Low', 'Medium', 'High', 'Emergency'];
 
+function formatMonthLabel(monthKey) {
+  if (!monthKey || monthKey === 'Unknown') return 'Earlier / Unspecified Month';
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+  if (!match) return monthKey;
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  const date = new Date(year, monthIndex, 1);
+  if (Number.isNaN(date.getTime())) return monthKey;
+  return date.toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
+}
+
 function ResidentPortalPage({
   currentUser,
   tickets = [],
@@ -22,6 +33,8 @@ function ResidentPortalPage({
   onAddFollowUp,
 }) {
   const [activeTab, setActiveTab] = useState('requests');
+  const [viewMode, setViewMode] = useState('recent'); // 'recent' (max 8) | 'monthly' (all grouped by month)
+  const [monthFilter, setMonthFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedTicketId, setSelectedTicketId] = useState(null);
   const [showFullPhoto, setShowFullPhoto] = useState(false);
@@ -57,6 +70,31 @@ function ResidentPortalPage({
     statusFilter === 'All'
       ? myTickets
       : myTickets.filter((t) => t.status === statusFilter);
+
+  const recentTickets = filteredTickets.slice(0, 8);
+  const hasOverflowTickets = filteredTickets.length > 8;
+
+  const availableMonths = Array.from(
+    new Set(filteredTickets.map((t) => t.monthKey || '2026-12'))
+  ).sort((a, b) => b.localeCompare(a));
+
+  const monthlyFilteredTickets =
+    monthFilter === 'All'
+      ? filteredTickets
+      : filteredTickets.filter((t) => (t.monthKey || '2026-12') === monthFilter);
+
+  const ticketsByMonth = monthlyFilteredTickets.reduce((acc, ticket) => {
+    const key = ticket.monthKey || '2026-12';
+    if (!acc[key]) {
+      acc[key] = [];
+    }
+    acc[key].push(ticket);
+    return acc;
+  }, {});
+
+  const orderedMonthKeys = Object.keys(ticketsByMonth).sort((a, b) =>
+    b.localeCompare(a)
+  );
 
   const selectedTicket = selectedTicketId
     ? myTickets.find((t) => t.id === selectedTicketId) || null
@@ -156,6 +194,211 @@ function ResidentPortalPage({
     if (wasSolved && statusFilter === 'Solved') {
       setStatusFilter('Needs Follow-Up');
     }
+  };
+
+  const renderTicketCard = (t) => {
+    const isFollowUpOpen = openFollowUpId === t.id;
+    const isAlreadyReopened =
+      t.status === 'Needs Follow-Up' || Boolean(t.reopenedAt);
+    const followUpButtonLabel = isFollowUpOpen
+      ? 'Close Follow-Up'
+      : t.status === 'Solved' && !isAlreadyReopened
+        ? 'Reopen Ticket'
+        : 'Add Follow-Up Note';
+
+    return (
+      <div
+        key={t.id}
+        className="ph-card"
+        onClick={() => setSelectedTicketId(t.id)}
+        style={{ padding: '1.35rem', cursor: 'pointer' }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
+            marginBottom: '0.55rem',
+          }}
+        >
+          <div>
+            <span
+              style={{
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                color: 'var(--accent-gold)',
+                marginRight: '0.6rem',
+              }}
+            >
+              {t.id}
+            </span>
+            <strong style={{ fontSize: '1.03rem' }}>{t.title}</strong>
+            {(t.photoUrl || t.photoName) && (
+              <span
+                style={{
+                  marginLeft: '0.55rem',
+                  fontSize: '0.74rem',
+                  fontWeight: 600,
+                  color: 'var(--accent-gold)',
+                }}
+              >
+                [Photo attached]
+              </span>
+            )}
+            {t.reopenedAt && (
+              <span
+                style={{
+                  marginLeft: '0.55rem',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  padding: '0.15rem 0.5rem',
+                  borderRadius: '999px',
+                  background: 'rgba(212, 175, 55, 0.14)',
+                  color: 'var(--accent-gold)',
+                }}
+              >
+                Reopened
+              </span>
+            )}
+            <div
+              style={{
+                fontSize: '0.8rem',
+                color: 'var(--text-secondary)',
+                marginTop: '0.2rem',
+              }}
+            >
+              {t.zone} • {t.unit} • Logged {t.createdAt}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: '0.45rem',
+              alignItems: 'center',
+            }}
+          >
+            <UrgencyBadge urgency={t.urgency} />
+            <StatusBadge status={t.status} />
+          </div>
+        </div>
+
+        <p
+          style={{
+            margin: '0 0 0.75rem',
+            fontSize: '0.88rem',
+            color: 'var(--text-secondary)',
+            lineHeight: 1.55,
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          {t.description}
+        </p>
+
+        {t.caretakerNote && (
+          <div
+            style={{
+              padding: '0.65rem 0.85rem',
+              borderRadius: '8px',
+              background: 'var(--bg-canvas)',
+              border: '1px solid var(--border-subtle)',
+              fontSize: '0.82rem',
+              color: 'var(--text-secondary)',
+              marginBottom: '0.75rem',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            <strong style={{ color: 'var(--text-primary)' }}>
+              Caretaker Note:
+            </strong>{' '}
+            {t.caretakerNote}
+          </div>
+        )}
+
+        <div
+          style={{
+            display: 'flex',
+            gap: '0.5rem',
+            flexWrap: 'wrap',
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            className="btn-ghost"
+            style={{
+              padding: '0.42rem 0.8rem',
+              fontSize: '0.78rem',
+            }}
+            onClick={() => setSelectedTicketId(t.id)}
+          >
+            Open Ticket Details
+          </button>
+          <button
+            type="button"
+            className="btn-ghost"
+            style={{
+              padding: '0.42rem 0.8rem',
+              fontSize: '0.78rem',
+            }}
+            onClick={() => setOpenFollowUpId(isFollowUpOpen ? null : t.id)}
+          >
+            {followUpButtonLabel}
+          </button>
+        </div>
+
+        {isFollowUpOpen && (
+          <form
+            onSubmit={(e) => handleFollowUpSubmit(e, t)}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              marginTop: '0.8rem',
+              display: 'flex',
+              gap: '0.5rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            <input
+              type="text"
+              className="ph-input"
+              style={{ flex: '1 1 240px' }}
+              placeholder={
+                t.status === 'Solved' && !isAlreadyReopened
+                  ? 'Explain why this ticket needs to be reopened...'
+                  : 'Explain what still needs attention...'
+              }
+              value={followUpDrafts[t.id] || ''}
+              onChange={(e) =>
+                setFollowUpDrafts((prev) => ({
+                  ...prev,
+                  [t.id]: e.target.value,
+                }))
+              }
+              required
+            />
+            <button
+              type="submit"
+              className="btn-gold"
+              style={{
+                padding: '0.55rem 1rem',
+                fontSize: '0.82rem',
+              }}
+            >
+              {t.status === 'Solved' && !isAlreadyReopened
+                ? 'Reopen & Send Follow-Up'
+                : 'Send Follow-Up'}
+            </button>
+          </form>
+        )}
+      </div>
+    );
   };
 
   if (selectedTicket && activeTab === 'requests') {
@@ -862,14 +1105,15 @@ function ResidentPortalPage({
           </div>
         ) : (
           <div>
+            {/* Status Filter Pills + Recent (8) vs All Tickets (By Month) Toggle */}
             <div
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'wrap',
-                gap: '0.6rem',
-                marginBottom: '1.15rem',
+                gap: '0.75rem',
+                marginBottom: '1rem',
               }}
             >
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -888,6 +1132,46 @@ function ResidentPortalPage({
                 )}
               </div>
 
+              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className={viewMode === 'recent' ? 'btn-gold' : 'btn-ghost'}
+                  style={{ padding: '0.42rem 0.85rem', fontSize: '0.8rem' }}
+                  onClick={() => {
+                    setViewMode('recent');
+                    setMonthFilter('All');
+                  }}
+                >
+                  Recent ({Math.min(filteredTickets.length, 8)}/8)
+                </button>
+                <button
+                  type="button"
+                  className={viewMode === 'monthly' ? 'btn-gold' : 'btn-ghost'}
+                  style={{ padding: '0.42rem 0.85rem', fontSize: '0.8rem' }}
+                  onClick={() => setViewMode('monthly')}
+                >
+                  All Tickets by Month ({filteredTickets.length})
+                </button>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
+                marginBottom: '1.15rem',
+              }}
+            >
+              <span
+                style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}
+              >
+                {viewMode === 'recent'
+                  ? `Showing up to 8 most recent tickets (${recentTickets.length} displayed of ${filteredTickets.length} matching)`
+                  : `Showing ${monthlyFilteredTickets.length} tickets arranged by month`}
+              </span>
               <span
                 style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}
               >
@@ -895,228 +1179,152 @@ function ResidentPortalPage({
               </span>
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.9rem',
-              }}
-            >
-              {filteredTickets.length === 0 ? (
-                <div className="ph-card" style={{ padding: '1.75rem' }}>
-                  No requests match the selected status filter.
-                </div>
-              ) : (
-                filteredTickets.map((t) => {
-                  const isFollowUpOpen = openFollowUpId === t.id;
-                  const isAlreadyReopened =
-                    t.status === 'Needs Follow-Up' || Boolean(t.reopenedAt);
-                  const followUpButtonLabel = isFollowUpOpen
-                    ? 'Close Follow-Up'
-                    : t.status === 'Solved' && !isAlreadyReopened
-                      ? 'Reopen Ticket'
-                      : 'Add Follow-Up Note';
+            {viewMode === 'monthly' && availableMonths.length > 0 && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '0.45rem',
+                  marginBottom: '1.15rem',
+                }}
+              >
+                <button
+                  type="button"
+                  className={monthFilter === 'All' ? 'btn-gold' : 'btn-ghost'}
+                  style={{ padding: '0.35rem 0.75rem', fontSize: '0.76rem' }}
+                  onClick={() => setMonthFilter('All')}
+                >
+                  All Months
+                </button>
+                {availableMonths.map((mk) => (
+                  <button
+                    key={mk}
+                    type="button"
+                    className={monthFilter === mk ? 'btn-gold' : 'btn-ghost'}
+                    style={{ padding: '0.35rem 0.75rem', fontSize: '0.76rem' }}
+                    onClick={() => setMonthFilter(mk)}
+                  >
+                    {formatMonthLabel(mk)} (
+                    {
+                      filteredTickets.filter(
+                        (t) => (t.monthKey || '2026-12') === mk
+                      ).length
+                    }
+                    )
+                  </button>
+                ))}
+              </div>
+            )}
 
-                  return (
-                    <div
-                      key={t.id}
-                      className="ph-card"
-                      onClick={() => setSelectedTicketId(t.id)}
-                      style={{ padding: '1.35rem', cursor: 'pointer' }}
+            {filteredTickets.length === 0 ? (
+              <div className="ph-card" style={{ padding: '1.75rem' }}>
+                No requests match the selected status filter.
+              </div>
+            ) : viewMode === 'recent' ? (
+              <>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.9rem',
+                  }}
+                >
+                  {recentTickets.map(renderTicketCard)}
+                </div>
+
+                {hasOverflowTickets && (
+                  <div
+                    className="ph-card"
+                    style={{
+                      marginTop: '1rem',
+                      padding: '1rem 1.25rem',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '0.75rem',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '0.84rem',
+                        color: 'var(--text-secondary)',
+                      }}
                     >
+                      Showing the latest <strong style={{ color: 'var(--text-primary)' }}>8</strong> tickets.{' '}
+                      <strong style={{ color: 'var(--accent-gold)' }}>
+                        {filteredTickets.length - 8} more
+                      </strong>{' '}
+                      available in the monthly archive.
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-gold"
+                      style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
+                      onClick={() => setViewMode('monthly')}
+                    >
+                      View All Tickets by Month →
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '1.5rem',
+                }}
+              >
+                {orderedMonthKeys.map((monthKey) => {
+                  const groupTickets = ticketsByMonth[monthKey] || [];
+                  return (
+                    <div key={monthKey}>
                       <div
                         style={{
                           display: 'flex',
                           justifyContent: 'space-between',
-                          alignItems: 'flex-start',
-                          flexWrap: 'wrap',
-                          gap: '0.75rem',
-                          marginBottom: '0.55rem',
+                          alignItems: 'center',
+                          paddingBottom: '0.5rem',
+                          marginBottom: '0.85rem',
+                          borderBottom: '1px solid var(--border-subtle)',
                         }}
                       >
-                        <div>
-                          <span
-                            style={{
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                              color: 'var(--accent-gold)',
-                              marginRight: '0.6rem',
-                            }}
-                          >
-                            {t.id}
-                          </span>
-                          <strong style={{ fontSize: '1.03rem' }}>
-                            {t.title}
-                          </strong>
-                          {(t.photoUrl || t.photoName) && (
-                            <span
-                              style={{
-                                marginLeft: '0.55rem',
-                                fontSize: '0.74rem',
-                                fontWeight: 600,
-                                color: 'var(--accent-gold)',
-                              }}
-                            >
-                              [Photo attached]
-                            </span>
-                          )}
-                          {t.reopenedAt && (
-                            <span
-                              style={{
-                                marginLeft: '0.55rem',
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                                padding: '0.15rem 0.5rem',
-                                borderRadius: '999px',
-                                background: 'rgba(212, 175, 55, 0.14)',
-                                color: 'var(--accent-gold)',
-                              }}
-                            >
-                              Reopened
-                            </span>
-                          )}
-                          <div
-                            style={{
-                              fontSize: '0.8rem',
-                              color: 'var(--text-secondary)',
-                              marginTop: '0.2rem',
-                            }}
-                          >
-                            {t.zone} • {t.unit} • Logged {t.createdAt}
-                          </div>
-                        </div>
-
-                        <div
+                        <h2
                           style={{
-                            display: 'flex',
-                            gap: '0.45rem',
-                            alignItems: 'center',
+                            margin: 0,
+                            fontSize: '1.05rem',
+                            fontWeight: 700,
+                            color: 'var(--accent-gold)',
                           }}
                         >
-                          <UrgencyBadge urgency={t.urgency} />
-                          <StatusBadge status={t.status} />
-                        </div>
-                      </div>
-
-                      <p
-                        style={{
-                          margin: '0 0 0.75rem',
-                          fontSize: '0.88rem',
-                          color: 'var(--text-secondary)',
-                          lineHeight: 1.55,
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        {t.description}
-                      </p>
-
-                      {t.caretakerNote && (
-                        <div
+                          {formatMonthLabel(monthKey)}
+                        </h2>
+                        <span
                           style={{
-                            padding: '0.65rem 0.85rem',
-                            borderRadius: '8px',
-                            background: 'var(--bg-canvas)',
-                            border: '1px solid var(--border-subtle)',
-                            fontSize: '0.82rem',
+                            fontSize: '0.78rem',
                             color: 'var(--text-secondary)',
-                            marginBottom: '0.75rem',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
                           }}
                         >
-                          <strong style={{ color: 'var(--text-primary)' }}>
-                            Caretaker Note:
-                          </strong>{' '}
-                          {t.caretakerNote}
-                        </div>
-                      )}
+                          {groupTickets.length}{' '}
+                          {groupTickets.length === 1 ? 'ticket' : 'tickets'}
+                        </span>
+                      </div>
 
                       <div
                         style={{
                           display: 'flex',
-                          gap: '0.5rem',
-                          flexWrap: 'wrap',
+                          flexDirection: 'column',
+                          gap: '0.9rem',
                         }}
-                        onClick={(e) => e.stopPropagation()}
                       >
-                        <button
-                          type="button"
-                          className="btn-ghost"
-                          style={{
-                            padding: '0.42rem 0.8rem',
-                            fontSize: '0.78rem',
-                          }}
-                          onClick={() => setSelectedTicketId(t.id)}
-                        >
-                          Open Ticket Details
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-ghost"
-                          style={{
-                            padding: '0.42rem 0.8rem',
-                            fontSize: '0.78rem',
-                          }}
-                          onClick={() =>
-                            setOpenFollowUpId(isFollowUpOpen ? null : t.id)
-                          }
-                        >
-                          {followUpButtonLabel}
-                        </button>
+                        {groupTickets.map(renderTicketCard)}
                       </div>
-
-                      {isFollowUpOpen && (
-                        <form
-                          onSubmit={(e) => handleFollowUpSubmit(e, t)}
-                          onClick={(e) => e.stopPropagation()}
-                          style={{
-                            marginTop: '0.8rem',
-                            display: 'flex',
-                            gap: '0.5rem',
-                            flexWrap: 'wrap',
-                          }}
-                        >
-                          <input
-                            type="text"
-                            className="ph-input"
-                            style={{ flex: '1 1 240px' }}
-                            placeholder={
-                              t.status === 'Solved' && !isAlreadyReopened
-                                ? 'Explain why this ticket needs to be reopened...'
-                                : 'Explain what still needs attention...'
-                            }
-                            value={followUpDrafts[t.id] || ''}
-                            onChange={(e) =>
-                              setFollowUpDrafts((prev) => ({
-                                ...prev,
-                                [t.id]: e.target.value,
-                              }))
-                            }
-                            required
-                          />
-                          <button
-                            type="submit"
-                            className="btn-gold"
-                            style={{
-                              padding: '0.55rem 1rem',
-                              fontSize: '0.82rem',
-                            }}
-                          >
-                            {t.status === 'Solved' && !isAlreadyReopened
-                              ? 'Reopen & Send Follow-Up'
-                              : 'Send Follow-Up'}
-                          </button>
-                        </form>
-                      )}
                     </div>
                   );
-                })
-              )}
-            </div>
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>
