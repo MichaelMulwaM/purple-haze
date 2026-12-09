@@ -20,7 +20,8 @@ function MaintenanceAdminPage({
   tickets = [],
   onUpdateTicket,
 }) {
-  const [viewMode, setViewMode] = useState('recent8'); // 'recent8' | 'byMonth'
+  // 'recent8' | 'pending8' | 'pendingAll' | 'byMonth'
+  const [viewMode, setViewMode] = useState('recent8');
   const [monthFilter, setMonthFilter] = useState('All');
   const [sourceFilter, setSourceFilter] = useState('All'); // 'All' | 'Resident' | 'Visitor'
   const [zoneFilter, setZoneFilter] = useState('All');
@@ -37,6 +38,9 @@ function MaintenanceAdminPage({
     new Set(tickets.map((t) => t.monthKey || '2026-12'))
   );
 
+  const isPendingMode = viewMode === 'pending8' || viewMode === 'pendingAll';
+  const effectiveStatusFilter = isPendingMode ? 'Pending' : statusFilter;
+
   const filtered = tickets.filter((t) => {
     const tMonth = t.monthKey || '2026-12';
     const tSource = t.source || 'Resident';
@@ -44,7 +48,8 @@ function MaintenanceAdminPage({
       viewMode !== 'byMonth' || monthFilter === 'All' || tMonth === monthFilter;
     const matchesSource = sourceFilter === 'All' || tSource === sourceFilter;
     const matchesZone = zoneFilter === 'All' || t.zone === zoneFilter;
-    const matchesStatus = statusFilter === 'All' || t.status === statusFilter;
+    const matchesStatus =
+      effectiveStatusFilter === 'All' || t.status === effectiveStatusFilter;
     const q = search.trim().toLowerCase();
     const matchesSearch =
       !q ||
@@ -60,8 +65,9 @@ function MaintenanceAdminPage({
     );
   });
 
-  const displayedTickets =
-    viewMode === 'recent8' ? filtered.slice(0, 8) : filtered;
+  const capAtEight = viewMode === 'recent8' || viewMode === 'pending8';
+  const displayedTickets = capAtEight ? filtered.slice(0, 8) : filtered;
+  const hasOverflowEight = capAtEight && filtered.length > 8;
 
   const groupedByMonth = displayedTickets.reduce((acc, ticket) => {
     const key = ticket.monthKey || '2026-12';
@@ -423,7 +429,7 @@ function MaintenanceAdminPage({
                             color: 'var(--text-secondary)',
                           }}
                         >
-                          • {fu.createdAt}
+                          - {fu.createdAt}
                         </span>
                       )}
                     </div>
@@ -744,10 +750,10 @@ function MaintenanceAdminPage({
                   <strong style={{ color: 'var(--text-primary)' }}>
                     {currentUser.name || currentUser.email}
                   </strong>{' '}
-                  — Caretaker — manage recent repairs and inspect full ticket details.
+                  — Caretaker — prioritize pending issues, manage recent repairs, and inspect full ticket details.
                 </>
               ) : (
-                'Manage recent repairs, browse all tickets grouped by month, and inspect full ticket details.'
+                'Prioritize pending issues, manage recent repairs, and inspect full ticket details.'
               )}
             </p>
           </div>
@@ -762,7 +768,18 @@ function MaintenanceAdminPage({
             marginBottom: '1.4rem',
           }}
         >
-          <div className="ph-card" style={{ padding: '1.2rem' }}>
+          <div
+            className="ph-card"
+            onClick={() => {
+              setStatusFilter('Pending');
+              setViewMode('pending8');
+            }}
+            style={{
+              padding: '1.2rem',
+              cursor: 'pointer',
+              borderColor: isPendingMode ? 'rgba(212, 175, 55, 0.5)' : undefined,
+            }}
+          >
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
               PENDING
             </div>
@@ -818,7 +835,7 @@ function MaintenanceAdminPage({
           </div>
         </div>
 
-        {/* Mode Tabs: 8 Recent Tickets vs All Tickets Grouped by Month */}
+        {/* Mode Tabs: 8 Recent Tickets | All Pending Tickets | All Tickets by Month */}
         <div
           style={{
             display: 'flex',
@@ -834,22 +851,43 @@ function MaintenanceAdminPage({
               type="button"
               className={viewMode === 'recent8' ? 'btn-gold' : 'btn-ghost'}
               style={{ padding: '0.5rem 1rem', fontSize: '0.82rem' }}
-              onClick={() => setViewMode('recent8')}
+              onClick={() => {
+                setViewMode('recent8');
+                setStatusFilter('All');
+              }}
             >
               8 Recent Tickets
             </button>
             <button
               type="button"
+              className={isPendingMode ? 'btn-gold' : 'btn-ghost'}
+              style={{ padding: '0.5rem 1rem', fontSize: '0.82rem' }}
+              onClick={() => {
+                setStatusFilter('Pending');
+                setViewMode('pending8');
+              }}
+            >
+              All Pending Tickets ({pendingCount})
+            </button>
+            <button
+              type="button"
               className={viewMode === 'byMonth' ? 'btn-gold' : 'btn-ghost'}
               style={{ padding: '0.5rem 1rem', fontSize: '0.82rem' }}
-              onClick={() => setViewMode('byMonth')}
+              onClick={() => {
+                if (isPendingMode) setStatusFilter('All');
+                setViewMode('byMonth');
+              }}
             >
               All Tickets by Month ({tickets.length})
             </button>
           </div>
 
           <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-            Click any ticket to open full details & attached photo
+            {viewMode === 'pending8'
+              ? `Showing most recent 8 of ${filtered.length} pending tickets`
+              : viewMode === 'pendingAll'
+                ? `Showing all ${filtered.length} pending tickets`
+                : 'Click any ticket to open full details & attached photo'}
           </span>
         </div>
 
@@ -888,8 +926,16 @@ function MaintenanceAdminPage({
 
             <select
               className="ph-input"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              value={effectiveStatusFilter}
+              onChange={(e) => {
+                const nextStatus = e.target.value;
+                setStatusFilter(nextStatus);
+                if (nextStatus === 'Pending') {
+                  setViewMode('pending8');
+                } else if (isPendingMode) {
+                  setViewMode('recent8');
+                }
+              }}
             >
               <option value="All">All Statuses</option>
               {STATUS_OPTIONS.map((st) => (
@@ -926,10 +972,49 @@ function MaintenanceAdminPage({
         </div>
 
         {/* Queue Content */}
-        {viewMode === 'recent8' ? (
-          <div className="ph-card" style={{ padding: '1.25rem' }}>
-            {renderTicketRows(displayedTickets)}
-          </div>
+        {viewMode !== 'byMonth' ? (
+          <>
+            <div className="ph-card" style={{ padding: '1.25rem' }}>
+              {renderTicketRows(displayedTickets)}
+            </div>
+
+            {hasOverflowEight && (
+              <div
+                className="ph-card"
+                style={{
+                  marginTop: '0.95rem',
+                  padding: '0.95rem 1.2rem',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '0.75rem',
+                }}
+              >
+                <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                  Showing the most recent <strong style={{ color: 'var(--text-primary)' }}>8</strong>{' '}
+                  {isPendingMode ? 'pending ' : ''}tickets.{' '}
+                  <strong style={{ color: 'var(--accent-gold)' }}>
+                    {filtered.length - 8} more
+                  </strong>{' '}
+                  {isPendingMode ? 'pending issues waiting.' : 'tickets available.'}
+                </span>
+
+                <button
+                  type="button"
+                  className="btn-gold"
+                  style={{ padding: '0.45rem 0.95rem', fontSize: '0.8rem' }}
+                  onClick={() =>
+                    setViewMode(isPendingMode ? 'pendingAll' : 'byMonth')
+                  }
+                >
+                  {isPendingMode
+                    ? `All Pending (${filtered.length}) →`
+                    : `View All (${filtered.length}) →`}
+                </button>
+              </div>
+            )}
+          </>
         ) : Object.keys(groupedByMonth).length === 0 ? (
           <div className="ph-card" style={{ padding: '1.5rem', color: 'var(--text-secondary)' }}>
             No tickets found for the selected month/filters.
