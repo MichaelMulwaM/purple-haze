@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { memo } from 'react';
 
 const DESK_PHONE_DISPLAY = '+254 111 866 991';
 const DESK_PHONE_TEL = '+254111866991';
 const DESK_WHATSAPP_URL =
   'https://wa.me/254111866991?text=Hello%20Purple%20Haze%20Maintenance%20Desk%2C%20I%20need%20assistance%20with%20an%20issue.';
 
-function Footer() {
+const Footer = memo(function Footer() {
   return (
     <footer className="ph-footer">
       <div className="ph-container">
@@ -49,6 +49,6 @@ function Footer() {
       </div>
     </footer>
   );
-}
+});
 
 export default Footer;
