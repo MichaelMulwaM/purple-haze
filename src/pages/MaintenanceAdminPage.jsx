@@ -97,10 +97,9 @@ function MaintenanceAdminPage({
   };
 
   if (selectedTicket) {
-    const latestFollowUp =
-      selectedTicket.followUps && selectedTicket.followUps.length > 0
-        ? selectedTicket.followUps[selectedTicket.followUps.length - 1]
-        : null;
+    const followUps = Array.isArray(selectedTicket.followUps)
+      ? selectedTicket.followUps
+      : [];
 
     return (
       <section style={{ padding: '1.75rem 0 3.25rem' }}>
@@ -213,6 +212,22 @@ function MaintenanceAdminPage({
                 >
                   {selectedTicket.source === 'Visitor' ? 'VISITOR' : 'RESIDENT'}
                 </span>
+                {selectedTicket.reopenedAt && (
+                  <span
+                    style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.05em',
+                      padding: '0.25rem 0.6rem',
+                      borderRadius: '999px',
+                      background: 'rgba(212, 175, 55, 0.16)',
+                      color: 'var(--accent-gold)',
+                      border: '1px solid rgba(212, 175, 55, 0.35)',
+                    }}
+                  >
+                    REOPENED
+                  </span>
+                )}
                 <UrgencyBadge urgency={selectedTicket.urgency} />
               </div>
 
@@ -369,23 +384,50 @@ function MaintenanceAdminPage({
               </div>
             </div>
 
-            {latestFollowUp && (
+            {followUps.length > 0 && (
               <div style={{ marginBottom: '1.4rem' }}>
                 <div className="ph-label" style={{ color: '#A78BFA' }}>
-                  ↳ RESIDENT FOLLOW-UP NOTE
+                  ↳ RESIDENT FOLLOW-UP NOTES ({followUps.length})
                 </div>
-                <div
-                  style={{
-                    padding: '0.85rem 1rem',
-                    borderRadius: '8px',
-                    borderLeft: '3px solid #A78BFA',
-                    background: 'rgba(139, 92, 246, 0.08)',
-                    fontSize: '0.86rem',
-                    fontStyle: 'italic',
-                  }}
-                >
-                  “{latestFollowUp.note}” —{' '}
-                  <strong style={{ fontStyle: 'normal' }}>{latestFollowUp.author}</strong>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  {followUps.map((fu, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        padding: '0.85rem 1rem',
+                        borderRadius: '8px',
+                        borderLeft: '3px solid #A78BFA',
+                        background: 'rgba(139, 92, 246, 0.08)',
+                        fontSize: '0.86rem',
+                      }}
+                    >
+                      <span style={{ fontStyle: 'italic' }}>“{fu.note}”</span> —{' '}
+                      <strong>{fu.author}</strong>
+                      {fu.reopened && (
+                        <span
+                          style={{
+                            marginLeft: '0.45rem',
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            color: 'var(--accent-gold)',
+                          }}
+                        >
+                          [Reopened Ticket]
+                        </span>
+                      )}
+                      {fu.createdAt && (
+                        <span
+                          style={{
+                            marginLeft: '0.45rem',
+                            fontSize: '0.74rem',
+                            color: 'var(--text-secondary)',
+                          }}
+                        >
+                          • {fu.createdAt}
+                        </span>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -543,6 +585,11 @@ function MaintenanceAdminPage({
           ) : (
             rows.map((t) => {
               const isVisitor = t.source === 'Visitor';
+              const latestNote =
+                Array.isArray(t.followUps) && t.followUps.length > 0
+                  ? t.followUps[t.followUps.length - 1]
+                  : null;
+
               return (
                 <tr
                   key={t.id}
@@ -609,6 +656,18 @@ function MaintenanceAdminPage({
                           [Photo]
                         </span>
                       )}
+                      {t.reopenedAt && (
+                        <span
+                          style={{
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            color: 'var(--accent-gold)',
+                            marginLeft: '0.4rem',
+                          }}
+                        >
+                          [Reopened]
+                        </span>
+                      )}
                     </div>
                     <div
                       style={{
@@ -618,6 +677,7 @@ function MaintenanceAdminPage({
                       }}
                     >
                       {t.zone}
+                      {latestNote ? ` • Follow-up: “${latestNote.note}”` : ''}
                     </div>
                   </td>
                   <td>
