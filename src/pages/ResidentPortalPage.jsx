@@ -135,20 +135,34 @@ function ResidentPortalPage({
     }
   };
 
-  const handleFollowUpSubmit = (e, ticketId) => {
+  const handleFollowUpSubmit = async (e, ticket) => {
     e.preventDefault();
+    const ticketId = ticket.id;
     const note = (followUpDrafts[ticketId] || '').trim();
     if (!note) return;
 
+    const wasSolved = ticket.status === 'Solved';
+
     if (onAddFollowUp) {
-      onAddFollowUp(ticketId, note, currentUser?.name || 'Resident');
+      await onAddFollowUp(
+        ticketId,
+        note,
+        currentUser?.name || 'Resident',
+        { reopenTicket: wasSolved }
+      );
     }
     setFollowUpDrafts((prev) => ({ ...prev, [ticketId]: '' }));
     setOpenFollowUpId(null);
+    if (wasSolved && statusFilter === 'Solved') {
+      setStatusFilter('Needs Follow-Up');
+    }
   };
 
   if (selectedTicket && activeTab === 'requests') {
     const precautionText = getTicketPrecaution(selectedTicket);
+    const isAlreadyReopened =
+      selectedTicket.status === 'Needs Follow-Up' ||
+      Boolean(selectedTicket.reopenedAt);
 
     return (
       <section style={{ padding: '2rem 0 3rem' }}>
@@ -207,7 +221,14 @@ function ResidentPortalPage({
                 marginBottom: '0.6rem',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                  flexWrap: 'wrap',
+                }}
+              >
                 <span
                   style={{
                     fontSize: '1.1rem',
@@ -218,6 +239,20 @@ function ResidentPortalPage({
                   {selectedTicket.id}
                 </span>
                 <UrgencyBadge urgency={selectedTicket.urgency} />
+                {selectedTicket.reopenedAt && (
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      padding: '0.2rem 0.55rem',
+                      borderRadius: '999px',
+                      background: 'rgba(212, 175, 55, 0.14)',
+                      color: 'var(--accent-gold)',
+                    }}
+                  >
+                    Reopened
+                  </span>
+                )}
               </div>
 
               <StatusBadge status={selectedTicket.status} />
@@ -257,7 +292,12 @@ function ResidentPortalPage({
                   <span className="ph-label" style={{ margin: 0 }}>
                     ATTACHED PHOTO
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                  <span
+                    style={{
+                      fontSize: '0.75rem',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
                     {selectedTicket.photoName}
                   </span>
                 </div>
@@ -385,14 +425,18 @@ function ResidentPortalPage({
             )}
 
             <form
-              onSubmit={(e) => handleFollowUpSubmit(e, selectedTicket.id)}
+              onSubmit={(e) => handleFollowUpSubmit(e, selectedTicket)}
               style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}
             >
               <input
                 type="text"
                 className="ph-input"
                 style={{ flex: '1 1 240px' }}
-                placeholder="Add a follow-up note for the caretaker..."
+                placeholder={
+                  selectedTicket.status === 'Solved' && !isAlreadyReopened
+                    ? 'Explain why this ticket needs to be reopened...'
+                    : 'Add a follow-up note for the caretaker...'
+                }
                 value={followUpDrafts[selectedTicket.id] || ''}
                 onChange={(e) =>
                   setFollowUpDrafts((prev) => ({
@@ -407,7 +451,9 @@ function ResidentPortalPage({
                 className="btn-gold"
                 style={{ padding: '0.55rem 1rem', fontSize: '0.82rem' }}
               >
-                Send Follow-Up
+                {selectedTicket.status === 'Solved' && !isAlreadyReopened
+                  ? 'Reopen & Send Follow-Up'
+                  : 'Send Follow-Up'}
               </button>
             </form>
           </div>
@@ -511,7 +557,13 @@ function ResidentPortalPage({
                   marginBottom: '0.85rem',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.55rem',
+                  }}
+                >
                   <span
                     style={{
                       display: 'inline-flex',
@@ -836,7 +888,9 @@ function ResidentPortalPage({
                 )}
               </div>
 
-              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              <span
+                style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}
+              >
                 Click any ticket card to view full details & photo
               </span>
             </div>
@@ -855,6 +909,14 @@ function ResidentPortalPage({
               ) : (
                 filteredTickets.map((t) => {
                   const isFollowUpOpen = openFollowUpId === t.id;
+                  const isAlreadyReopened =
+                    t.status === 'Needs Follow-Up' || Boolean(t.reopenedAt);
+                  const followUpButtonLabel = isFollowUpOpen
+                    ? 'Close Follow-Up'
+                    : t.status === 'Solved' && !isAlreadyReopened
+                      ? 'Reopen Ticket'
+                      : 'Add Follow-Up Note';
+
                   return (
                     <div
                       key={t.id}
@@ -896,6 +958,21 @@ function ResidentPortalPage({
                               }}
                             >
                               [Photo attached]
+                            </span>
+                          )}
+                          {t.reopenedAt && (
+                            <span
+                              style={{
+                                marginLeft: '0.55rem',
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                padding: '0.15rem 0.5rem',
+                                borderRadius: '999px',
+                                background: 'rgba(212, 175, 55, 0.14)',
+                                color: 'var(--accent-gold)',
+                              }}
+                            >
+                              Reopened
                             </span>
                           )}
                           <div
@@ -988,15 +1065,13 @@ function ResidentPortalPage({
                             setOpenFollowUpId(isFollowUpOpen ? null : t.id)
                           }
                         >
-                          {isFollowUpOpen
-                            ? 'Close Follow-Up'
-                            : 'Reopen / Add Follow-Up Note'}
+                          {followUpButtonLabel}
                         </button>
                       </div>
 
                       {isFollowUpOpen && (
                         <form
-                          onSubmit={(e) => handleFollowUpSubmit(e, t.id)}
+                          onSubmit={(e) => handleFollowUpSubmit(e, t)}
                           onClick={(e) => e.stopPropagation()}
                           style={{
                             marginTop: '0.8rem',
@@ -1009,7 +1084,11 @@ function ResidentPortalPage({
                             type="text"
                             className="ph-input"
                             style={{ flex: '1 1 240px' }}
-                            placeholder="Explain what still needs attention..."
+                            placeholder={
+                              t.status === 'Solved' && !isAlreadyReopened
+                                ? 'Explain why this ticket needs to be reopened...'
+                                : 'Explain what still needs attention...'
+                            }
                             value={followUpDrafts[t.id] || ''}
                             onChange={(e) =>
                               setFollowUpDrafts((prev) => ({
@@ -1027,7 +1106,9 @@ function ResidentPortalPage({
                               fontSize: '0.82rem',
                             }}
                           >
-                            Send Follow-Up
+                            {t.status === 'Solved' && !isAlreadyReopened
+                              ? 'Reopen & Send Follow-Up'
+                              : 'Send Follow-Up'}
                           </button>
                         </form>
                       )}
