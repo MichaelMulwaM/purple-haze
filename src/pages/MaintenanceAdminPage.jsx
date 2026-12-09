@@ -662,6 +662,7 @@ function MaintenanceAdminPage({
               textTransform: 'uppercase',
             }}
           >
+            <th style={{ width: '42px' }}>#</th>
             <th>ID</th>
             <th>Zone / Unit</th>
             <th>Source</th>
@@ -674,12 +675,12 @@ function MaintenanceAdminPage({
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={7} style={{ padding: '1.25rem', color: 'var(--text-secondary)' }}>
+              <td colSpan={8} style={{ padding: '1.25rem', color: 'var(--text-secondary)' }}>
                 No tickets match the current filters.
               </td>
             </tr>
           ) : (
-            rows.map((t) => {
+            rows.map((t, index) => {
               const isVisitor = t.source === 'Visitor';
               const latestNote =
                 Array.isArray(t.followUps) && t.followUps.length > 0
@@ -699,6 +700,16 @@ function MaintenanceAdminPage({
                     cursor: 'pointer',
                   }}
                 >
+                  <td
+                    style={{
+                      fontWeight: 700,
+                      color: 'var(--text-secondary)',
+                      whiteSpace: 'nowrap',
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    {index + 1}
+                  </td>
                   <td
                     style={{
                       fontWeight: 700,

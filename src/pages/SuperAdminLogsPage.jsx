@@ -72,6 +72,7 @@ function SuperAdminLogsPage({
 
   const handleExportCsv = () => {
     const headers = [
+      '#',
       'ID',
       'Source',
       'Reported By',
@@ -85,7 +86,8 @@ function SuperAdminLogsPage({
       'Date Submitted',
       'Month',
     ];
-    const rows = filteredLogs.map((t) => [
+    const rows = filteredLogs.map((t, index) => [
+      index + 1,
       t.id,
       t.source || 'Resident',
       `"${(t.submittedBy || 'Resident').replace(/"/g, '""')}"`,
@@ -595,6 +597,7 @@ function SuperAdminLogsPage({
                     textTransform: 'uppercase',
                   }}
                 >
+                  <th style={{ width: '42px' }}>#</th>
                   <th>ID</th>
                   <th>Source</th>
                   <th>Reported By / Unit</th>
@@ -608,14 +611,14 @@ function SuperAdminLogsPage({
                 {filteredLogs.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={7}
+                      colSpan={8}
                       style={{ padding: '1.2rem', color: 'var(--text-secondary)' }}
                     >
                       No records found for this month/filter.
                     </td>
                   </tr>
                 ) : (
-                  filteredLogs.map((t) => {
+                  filteredLogs.map((t, index) => {
                     const isVisitor = t.source === 'Visitor';
                     return (
                       <tr
@@ -626,6 +629,16 @@ function SuperAdminLogsPage({
                           cursor: 'pointer',
                         }}
                       >
+                        <td
+                          style={{
+                            fontWeight: 700,
+                            color: 'var(--text-secondary)',
+                            whiteSpace: 'nowrap',
+                            fontSize: '0.8rem',
+                          }}
+                        >
+                          {index + 1}
+                        </td>
                         <td
                           style={{
                             fontWeight: 700,

@@ -526,7 +526,7 @@ function SuperAdminOverviewPage({
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                {residentTickets.map((t) => (
+                {residentTickets.map((t, index) => (
                   <div
                     key={t.id}
                     onClick={() => {
@@ -552,6 +552,24 @@ function SuperAdminOverviewPage({
                       }}
                     >
                       <div>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            minWidth: '1.45rem',
+                            padding: '0.1rem 0.42rem',
+                            borderRadius: '6px',
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            background: 'rgba(212, 175, 55, 0.14)',
+                            color: 'var(--accent-gold)',
+                            border: '1px solid rgba(212, 175, 55, 0.35)',
+                            marginRight: '0.45rem',
+                          }}
+                        >
+                          {index + 1}
+                        </span>
                         <strong
                           style={{
                             color: 'var(--accent-gold)',
@@ -829,7 +847,7 @@ function SuperAdminOverviewPage({
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {urgentTickets.map((t) => {
+                {urgentTickets.map((t, index) => {
                   const isVisitor = t.source === 'Visitor';
                   return (
                     <div
@@ -857,6 +875,24 @@ function SuperAdminOverviewPage({
                         }}
                       >
                         <strong style={{ fontSize: '0.9rem' }}>
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              minWidth: '1.4rem',
+                              padding: '0.08rem 0.38rem',
+                              borderRadius: '5px',
+                              fontSize: '0.7rem',
+                              fontWeight: 800,
+                              background: 'rgba(212, 175, 55, 0.14)',
+                              color: 'var(--accent-gold)',
+                              border: '1px solid rgba(212, 175, 55, 0.35)',
+                              marginRight: '0.45rem',
+                            }}
+                          >
+                            {index + 1}
+                          </span>
                           {t.id} • {t.title}
                         </strong>
                         <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
@@ -1055,6 +1091,7 @@ function SuperAdminOverviewPage({
                     textTransform: 'uppercase',
                   }}
                 >
+                  <th style={{ padding: '0.6rem 0.5rem', width: '42px' }}>#</th>
                   <th style={{ padding: '0.6rem 0.5rem' }}>Name</th>
                   <th style={{ padding: '0.6rem 0.5rem' }}>Email</th>
                   <th style={{ padding: '0.6rem 0.5rem' }}>Phone</th>
@@ -1064,11 +1101,21 @@ function SuperAdminOverviewPage({
                 </tr>
               </thead>
               <tbody>
-                {staffAccounts.map((acc) => (
+                {staffAccounts.map((acc, index) => (
                   <tr
                     key={acc.id}
                     style={{ borderBottom: '1px solid var(--border-subtle)' }}
                   >
+                    <td
+                      style={{
+                        padding: '0.7rem 0.5rem',
+                        fontWeight: 700,
+                        color: 'var(--text-secondary)',
+                        fontSize: '0.8rem',
+                      }}
+                    >
+                      {index + 1}
+                    </td>
                     <td style={{ padding: '0.7rem 0.5rem', fontWeight: 600 }}>
                       {acc.name}
                     </td>
@@ -1214,6 +1261,7 @@ function SuperAdminOverviewPage({
                       textTransform: 'uppercase',
                     }}
                   >
+                    <th style={{ padding: '0.6rem 0.5rem', width: '42px' }}>#</th>
                     <th style={{ padding: '0.6rem 0.5rem' }}>Apartment</th>
                     <th style={{ padding: '0.6rem 0.5rem' }}>Resident Name</th>
                     <th style={{ padding: '0.6rem 0.5rem' }}>Email</th>
@@ -1223,7 +1271,7 @@ function SuperAdminOverviewPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {displayedResidents.map((res) => (
+                  {displayedResidents.map((res, index) => (
                     <tr
                       key={res.id}
                       onClick={() => setSelectedResident(res)}
@@ -1232,6 +1280,16 @@ function SuperAdminOverviewPage({
                         cursor: 'pointer',
                       }}
                     >
+                      <td
+                        style={{
+                          padding: '0.7rem 0.5rem',
+                          fontWeight: 700,
+                          color: 'var(--text-secondary)',
+                          fontSize: '0.8rem',
+                        }}
+                      >
+                        {index + 1}
+                      </td>
                       <td
                         style={{
                           padding: '0.7rem 0.5rem',

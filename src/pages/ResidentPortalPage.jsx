@@ -203,7 +203,7 @@ function ResidentPortalPage({
     }
   };
 
-  const renderTicketCard = (t) => {
+  const renderTicketCard = (t, rowNumber) => {
     const isFollowUpOpen = openFollowUpId === t.id;
     const isAlreadyReopened =
       t.status === 'Needs Follow-Up' || Boolean(t.reopenedAt);
@@ -231,6 +231,24 @@ function ResidentPortalPage({
           }}
         >
           <div>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minWidth: '1.55rem',
+                padding: '0.12rem 0.45rem',
+                borderRadius: '6px',
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                background: 'rgba(212, 175, 55, 0.14)',
+                color: 'var(--accent-gold)',
+                border: '1px solid rgba(212, 175, 55, 0.35)',
+                marginRight: '0.5rem',
+              }}
+            >
+              {rowNumber}
+            </span>
             <span
               style={{
                 fontSize: '0.75rem',
@@ -1235,7 +1253,7 @@ function ResidentPortalPage({
                     gap: '0.9rem',
                   }}
                 >
-                  {recentTickets.map(renderTicketCard)}
+                  {recentTickets.map((t, idx) => renderTicketCard(t, idx + 1))}
                 </div>
 
                 {hasOverflowTickets && (
@@ -1326,7 +1344,9 @@ function ResidentPortalPage({
                           gap: '0.9rem',
                         }}
                       >
-                        {groupTickets.map(renderTicketCard)}
+                        {groupTickets.map((t, idx) =>
+                          renderTicketCard(t, idx + 1)
+                        )}
                       </div>
                     </div>
                   );
