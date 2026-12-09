@@ -47,7 +47,6 @@ function classifyIssueCategory(ticket) {
 function SuperAdminLogsPage({
   tickets = [],
   accounts = [],
-  onCreateAdminAccount,
   onBackToOverview,
 }) {
   const [activeMonth, setActiveMonth] = useState('2026-12');
@@ -57,13 +56,6 @@ function SuperAdminLogsPage({
   const [search, setSearch] = useState('');
   const [inspectedTicket, setInspectedTicket] = useState(null);
   const [showFullPhoto, setShowFullPhoto] = useState(false);
-
-  const [adminName, setAdminName] = useState('');
-  const [adminEmail, setAdminEmail] = useState('');
-  const [adminPhone, setAdminPhone] = useState('');
-  const [adminPassword, setAdminPassword] = useState('');
-  const [adminRole, setAdminRole] = useState('admin');
-  const [adminMessage, setAdminMessage] = useState('');
 
   const monthFiltered = tickets.filter((t) => {
     const ticketMonth = t.monthKey || '2026-12';
@@ -89,41 +81,6 @@ function SuperAdminLogsPage({
       (t.contactPhone || '').toLowerCase().includes(q);
     return matchesSource && matchesZone && matchesStatus && matchesSearch;
   });
-
-  const handleCreateAdmin = (e) => {
-    e.preventDefault();
-    if (
-      !adminName.trim() ||
-      !adminEmail.trim() ||
-      !adminPhone.trim() ||
-      adminPassword.length < 6
-    ) {
-      setAdminMessage(
-        'Enter all fields with a password of at least 6 characters.'
-      );
-      return;
-    }
-
-    const newAdmin = {
-      id: `STF-${Math.floor(100 + Math.random() * 900)}`,
-      name: adminName.trim(),
-      email: adminEmail.trim(),
-      phone: adminPhone.trim(),
-      password: adminPassword,
-      unit: 'Facility Desk',
-      role: adminRole,
-      status: 'active',
-    };
-
-    if (onCreateAdminAccount) {
-      onCreateAdminAccount(newAdmin);
-    }
-    setAdminMessage(`Created ${newAdmin.name} (${newAdmin.phone}) — ${newAdmin.email}`);
-    setAdminName('');
-    setAdminEmail('');
-    setAdminPhone('');
-    setAdminPassword('');
-  };
 
   const handleExportCsv = () => {
     const headers = [
@@ -992,101 +949,6 @@ function SuperAdminLogsPage({
               REGISTERED STAFF ACCOUNTS:{' '}
               <strong style={{ color: 'var(--text-primary)' }}>{staffList.length}</strong>
             </div>
-          </div>
-
-          <div className="ph-card" style={{ padding: '1.35rem' }}>
-            <div style={{ fontWeight: 700, fontSize: '1rem' }}>Provision Admin Account</div>
-            <div
-              style={{
-                fontSize: '0.8rem',
-                color: 'var(--text-secondary)',
-                marginBottom: '0.85rem',
-              }}
-            >
-              Create caretaker or admin accounts with login password & phone
-            </div>
-
-            <form
-              onSubmit={handleCreateAdmin}
-              style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}
-            >
-              <input
-                type="text"
-                className="ph-input"
-                placeholder="Admin full name"
-                value={adminName}
-                onChange={(e) => setAdminName(e.target.value)}
-                required
-              />
-              <input
-                type="email"
-                className="ph-input"
-                placeholder="admin@purplehaze.co.ke"
-                value={adminEmail}
-                onChange={(e) => setAdminEmail(e.target.value)}
-                required
-              />
-              <input
-                type="tel"
-                className="ph-input"
-                placeholder="+254 7XX XXX XXX"
-                value={adminPhone}
-                onChange={(e) => setAdminPhone(e.target.value)}
-                required
-              />
-              <input
-                type="password"
-                className="ph-input"
-                placeholder="Initial password (min 6 chars)"
-                minLength={6}
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                required
-              />
-              <select
-                className="ph-input"
-                value={adminRole}
-                onChange={(e) => setAdminRole(e.target.value)}
-              >
-                <option value="admin">Maintenance Admin</option>
-                <option value="super_admin">Super Admin</option>
-              </select>
-              <button type="submit" className="btn-gold">
-                Create Admin Account
-              </button>
-            </form>
-
-            {adminMessage && (
-              <div style={{ marginTop: '0.6rem', fontSize: '0.78rem', color: '#34D399' }}>
-                {adminMessage}
-              </div>
-            )}
-
-            {staffList.length > 0 && (
-              <div
-                style={{
-                  marginTop: '0.9rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.4rem',
-                }}
-              >
-                {staffList.map((stf) => (
-                  <div
-                    key={stf.id}
-                    style={{
-                      padding: '0.5rem 0.65rem',
-                      borderRadius: '8px',
-                      background: 'var(--bg-canvas)',
-                      border: '1px solid var(--border-subtle)',
-                      fontSize: '0.78rem',
-                    }}
-                  >
-                    <strong>{stf.name}</strong> • {stf.phone}
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>
