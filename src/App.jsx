@@ -1,4 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   onAuthStateChanged,
   signOut,
@@ -22,12 +29,15 @@ import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import LandingPage from './pages/LandingPage';
-import SignInPage from './pages/SignInPage';
-import ResidentPortalPage from './pages/ResidentPortalPage';
-import MaintenanceAdminPage from './pages/MaintenanceAdminPage';
-import SuperAdminOverviewPage from './pages/SuperAdminOverviewPage';
-import SuperAdminLogsPage from './pages/SuperAdminLogsPage';
 import './styles/theme.css';
+
+const SignInPage = lazy(() => import('./pages/SignInPage'));
+const ResidentPortalPage = lazy(() => import('./pages/ResidentPortalPage'));
+const MaintenanceAdminPage = lazy(() => import('./pages/MaintenanceAdminPage'));
+const SuperAdminOverviewPage = lazy(() =>
+  import('./pages/SuperAdminOverviewPage')
+);
+const SuperAdminLogsPage = lazy(() => import('./pages/SuperAdminLogsPage'));
 
 function getCurrentMonthKey() {
   const now = new Date();
@@ -54,6 +64,20 @@ const PUSH_DOWN_PX = {
   'contact-footer': 0,
 };
 
+function scrollToSection(targetId) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+
+  const scroller = document.scrollingElement || document.documentElement;
+  const currentScrollY = window.scrollY || scroller.scrollTop || 0;
+  const elDocumentTop = el.getBoundingClientRect().top + currentScrollY;
+  const pushDown = PUSH_DOWN_PX[targetId] ?? 0;
+  const targetY = Math.max(0, Math.round(elDocumentTop + pushDown));
+
+  scroller.scrollTo({ top: targetY, behavior: 'auto' });
+  window.scrollTo({ top: targetY, behavior: 'auto' });
+}
+
 export function App() {
   const [currentView, setCurrentView] = useState('landing');
   const [tickets, setTickets] = useState([]);
@@ -61,11 +85,11 @@ export function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
 
-  const routeByRole = (user) => {
+  const routeByRole = useCallback((user) => {
     setCurrentUser(user);
     setCurrentView(getDefaultViewForRole(user?.role));
     scrollToTop();
-  };
+  }, []);
 
   // Keep user session & Firestore profile synced across refreshes
   useEffect(() => {
@@ -162,7 +186,7 @@ export function App() {
     return () => unsubscribeUsers();
   }, [currentUser]);
 
-  const handleSignOut = async () => {
+  const handleSignOut = useCallback(async () => {
     try {
       await signOut(auth);
       setCurrentUser(null);
@@ -171,9 +195,9 @@ export function App() {
     } catch (err) {
       console.error('Sign out failed:', err);
     }
-  };
+  }, []);
 
-  const handleVisitorReport = async (visitorPayload) => {
+  const handleVisitorReport = useCallback(async (visitorPayload) => {
     const ticketId = `TKT-${Math.floor(4900 + Math.random() * 900)}`;
     const now = new Date();
     const newTicket = {
@@ -207,9 +231,9 @@ export function App() {
     } catch (err) {
       console.error('Failed to submit visitor report:', err);
     }
-  };
+  }, []);
 
-  const handleCreateTicket = async (newTicket) => {
+  const handleCreateTicket = useCallback(async (newTicket) => {
     const ticketId =
       newTicket.id || `TKT-${Math.floor(4900 + Math.random() * 900)}`;
     const now = new Date();
@@ -235,69 +259,66 @@ export function App() {
     } catch (err) {
       console.error('Failed to create ticket:', err);
     }
-  };
+  }, []);
 
-  const handleAddFollowUp = async (
-    ticketId,
-    note,
-    author,
-    options = {}
-  ) => {
-    const target = tickets.find(
-      (t) => t.id === ticketId || t.firestoreId === ticketId
-    );
-    const docId = target?.firestoreId || ticketId;
-    const isReopening =
-      Boolean(options.reopenTicket) || target?.status === 'Solved';
+  const handleAddFollowUp = useCallback(
+    async (ticketId, note, author, options = {}) => {
+      const target = tickets.find(
+        (t) => t.id === ticketId || t.firestoreId === ticketId
+      );
+      const docId = target?.firestoreId || ticketId;
+      const isReopening =
+        Boolean(options.reopenTicket) || target?.status === 'Solved';
 
-    const updates = {
-      status: 'Needs Follow-Up',
-      followUps: arrayUnion({
-        author,
-        note,
-        reopened: isReopening,
-        createdAt: new Date().toLocaleDateString('en-KE', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
+      const updates = {
+        status: 'Needs Follow-Up',
+        followUps: arrayUnion({
+          author,
+          note,
+          reopened: isReopening,
+          createdAt: new Date().toLocaleDateString('en-KE', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }),
         }),
-      }),
-      updatedTimestamp: serverTimestamp(),
-    };
-
-    if (isReopening) {
-      updates.reopenedAt = new Date().toISOString();
-      updates.reopenedBy = author;
-    }
-
-    try {
-      await updateDoc(doc(db, 'tickets', docId), updates);
-    } catch (err) {
-      console.error('Failed to add follow-up:', err);
-    }
-  };
-
-  const handleUpdateTicket = async (ticketId, updates) => {
-    const target = tickets.find(
-      (t) => t.id === ticketId || t.firestoreId === ticketId
-    );
-    const docId = target?.firestoreId || ticketId;
-
-    try {
-      await updateDoc(doc(db, 'tickets', docId), {
-        ...updates,
         updatedTimestamp: serverTimestamp(),
-      });
-    } catch (err) {
-      console.error('Failed to update ticket:', err);
-    }
-  };
+      };
 
-  const handleRegisterResident = (newResident) => {
-    routeByRole(newResident);
-  };
+      if (isReopening) {
+        updates.reopenedAt = new Date().toISOString();
+        updates.reopenedBy = author;
+      }
 
-  const handleCreateAdminAccount = async (newStaff) => {
+      try {
+        await updateDoc(doc(db, 'tickets', docId), updates);
+      } catch (err) {
+        console.error('Failed to add follow-up:', err);
+      }
+    },
+    [tickets]
+  );
+
+  const handleUpdateTicket = useCallback(
+    async (ticketId, updates) => {
+      const target = tickets.find(
+        (t) => t.id === ticketId || t.firestoreId === ticketId
+      );
+      const docId = target?.firestoreId || ticketId;
+
+      try {
+        await updateDoc(doc(db, 'tickets', docId), {
+          ...updates,
+          updatedTimestamp: serverTimestamp(),
+        });
+      } catch (err) {
+        console.error('Failed to update ticket:', err);
+      }
+    },
+    [tickets]
+  );
+
+  const handleCreateAdminAccount = useCallback(async (newStaff) => {
     const tempPassword = newStaff.password || 'PurpleHaze@2026';
     try {
       const cred = await createUserWithEmailAndPassword(
@@ -326,33 +347,35 @@ export function App() {
           'Could not create staff login. Ensure the email is not already registered.'
       );
     }
-  };
+  }, []);
 
-  const handleToggleAccountStatus = async (accountId) => {
-    const target = accounts.find((acc) => acc.id === accountId);
-    if (!target) return;
+  const handleToggleAccountStatus = useCallback(
+    async (accountId) => {
+      const target = accounts.find((acc) => acc.id === accountId);
+      if (!target) return;
 
-    const nextStatus = target.status === 'active' ? 'suspended' : 'active';
-    try {
-      await updateDoc(doc(db, 'users', accountId), { status: nextStatus });
-    } catch (err) {
-      console.error('Failed to toggle account status:', err);
-    }
-  };
+      const nextStatus = target.status === 'active' ? 'suspended' : 'active';
+      try {
+        await updateDoc(doc(db, 'users', accountId), { status: nextStatus });
+      } catch (err) {
+        console.error('Failed to toggle account status:', err);
+      }
+    },
+    [accounts]
+  );
 
-  const handleDeleteResidentAccount = async (accountId) => {
+  const handleDeleteResidentAccount = useCallback(async (accountId) => {
     try {
       await deleteDoc(doc(db, 'users', accountId));
     } catch (err) {
       console.error('Failed to remove resident account:', err);
     }
-  };
+  }, []);
 
   // Role-locked navigation (signed-in users stay inside their active portal)
-  let navItems = [];
-  if (!currentUser) {
-    navItems =
-      currentView === 'landing'
+  const navItems = useMemo(() => {
+    if (!currentUser) {
+      return currentView === 'landing'
         ? [
             { id: 'landing', label: 'Overview' },
             { id: 'how-it-works', label: 'How It Works' },
@@ -363,79 +386,99 @@ export function App() {
             { id: 'landing', label: 'Overview' },
             { id: 'contact-footer', label: 'Contact' },
           ];
-  } else if (currentUser.role === 'super_admin') {
-    navItems = [
-      { id: 'super_overview', label: 'Executive Overview' },
-      { id: 'super_logs', label: 'Maintenance Logs' },
-      { id: 'contact-footer', label: 'Contact' },
-    ];
-  } else if (currentUser.role === 'admin') {
-    navItems = [
-      { id: 'admin', label: 'Maintenance Queue' },
-      { id: 'contact-footer', label: 'Contact' },
-    ];
-  } else {
-    navItems = [
+    }
+    if (currentUser.role === 'super_admin') {
+      return [
+        { id: 'super_overview', label: 'Executive Overview' },
+        { id: 'super_logs', label: 'Maintenance Logs' },
+        { id: 'contact-footer', label: 'Contact' },
+      ];
+    }
+    if (currentUser.role === 'admin') {
+      return [
+        { id: 'admin', label: 'Maintenance Queue' },
+        { id: 'contact-footer', label: 'Contact' },
+      ];
+    }
+    return [
       { id: 'resident', label: 'My Tickets' },
       { id: 'contact-footer', label: 'Contact' },
     ];
-  }
+  }, [currentUser, currentView]);
 
-  const scrollToSection = (targetId) => {
-    const el = document.getElementById(targetId);
-    if (!el) return;
+  const handleNavClick = useCallback(
+    (targetId) => {
+      if (
+        currentView === 'landing' &&
+        (targetId === 'how-it-works' ||
+          targetId === 'visitor-report' ||
+          targetId === 'contact-footer')
+      ) {
+        scrollToSection(targetId);
+        return;
+      }
+      if (targetId === 'contact-footer') {
+        scrollToSection('contact-footer');
+        return;
+      }
+      setCurrentView(targetId);
+      scrollToTop();
+    },
+    [currentView]
+  );
 
-    const scroller = document.scrollingElement || document.documentElement;
-    const currentScrollY = window.scrollY || scroller.scrollTop || 0;
-    const elDocumentTop = el.getBoundingClientRect().top + currentScrollY;
-    const pushDown = PUSH_DOWN_PX[targetId] ?? 0;
-    const targetY = Math.max(0, Math.round(elDocumentTop + pushDown));
-
-    scroller.scrollTo({ top: targetY, behavior: 'auto' });
-    window.scrollTo({ top: targetY, behavior: 'auto' });
-  };
-
-  const handleNavClick = (targetId) => {
-    if (
-      currentView === 'landing' &&
-      (targetId === 'how-it-works' ||
-        targetId === 'visitor-report' ||
-        targetId === 'contact-footer')
-    ) {
-      scrollToSection(targetId);
-      return;
-    }
-    if (targetId === 'contact-footer') {
-      scrollToSection('contact-footer');
-      return;
-    }
-    setCurrentView(targetId);
-    scrollToTop();
-  };
-
-  const handleBrandClick = () => {
+  const handleBrandClick = useCallback(() => {
     if (currentUser) {
       setCurrentView(getDefaultViewForRole(currentUser.role));
     } else {
       setCurrentView('landing');
     }
     scrollToTop();
-  };
+  }, [currentUser]);
 
-  const rightAction = currentUser
-    ? {
-        label: 'Sign Out',
-        variant: 'ghost',
-        onClick: handleSignOut,
-      }
-    : {
-        label: currentView === 'signin' ? 'Overview' : 'Portal Sign In',
-        variant: currentView === 'signin' ? 'ghost' : 'gold',
-        onClick: () => {
-          setCurrentView(currentView === 'signin' ? 'landing' : 'signin');
-          scrollToTop();
-        },
-      };
+  const rightAction = useMemo(
+    () =>
+      currentUser
+        ? {
+            label: 'Sign Out',
+            variant: 'ghost',
+            onClick: handleSignOut,
+          }
+        : {
+            label: currentView === 'signin' ? 'Overview' : 'Portal Sign In',
+            variant: currentView === 'signin' ? 'ghost' : 'gold',
+            onClick: () => {
+              setCurrentView(currentView === 'signin' ? 'landing' : 'signin');
+              scrollToTop();
+            },
+          },
+    [currentUser, currentView, handleSignOut]
+  );
+
+  const handleGoToDashboard = useCallback(() => {
+    setCurrentView(getDefaultViewForRole(currentUser?.role));
+    scrollToTop();
+  }, [currentUser?.role]);
+
+  const handleNavigateToPortal = useCallback(() => {
+    setCurrentView('signin');
+    scrollToTop();
+  }, []);
+
+  const handleBackToLanding = useCallback(() => {
+    setCurrentView('landing');
+    scrollToTop();
+  }, []);
+
+  const handleOpenLogs = useCallback(() => {
+    setCurrentView('super_logs');
+    scrollToTop();
+  }, []);
+
+  const handleBackToOverview = useCallback(() => {
+    setCurrentView('super_overview');
+    scrollToTop();
+  }, []);
 
   return (
     <ThemeProvider>
@@ -471,71 +514,70 @@ export function App() {
               {currentView === 'landing' && (
                 <LandingPage
                   currentUser={currentUser}
-                  onGoToDashboard={() => {
-                    setCurrentView(getDefaultViewForRole(currentUser?.role));
-                    scrollToTop();
-                  }}
-                  onNavigateToPortal={() => {
-                    setCurrentView('signin');
-                    scrollToTop();
-                  }}
+                  onGoToDashboard={handleGoToDashboard}
+                  onNavigateToPortal={handleNavigateToPortal}
                   onSubmitVisitorReport={handleVisitorReport}
                 />
               )}
 
-              {currentView === 'signin' && (
-                <SignInPage
-                  onLoginSuccess={routeByRole}
-                  onRegisterResident={handleRegisterResident}
-                  onBackToLanding={() => {
-                    setCurrentView('landing');
-                    scrollToTop();
-                  }}
-                />
-              )}
+              <Suspense
+                fallback={
+                  <div
+                    style={{
+                      padding: '3rem 1rem',
+                      textAlign: 'center',
+                      color: 'var(--text-secondary)',
+                      fontSize: '0.88rem',
+                    }}
+                  >
+                    Loading view...
+                  </div>
+                }
+              >
+                {currentView === 'signin' && (
+                  <SignInPage
+                    onLoginSuccess={routeByRole}
+                    onRegisterResident={routeByRole}
+                    onBackToLanding={handleBackToLanding}
+                  />
+                )}
 
-              {currentView === 'resident' && (
-                <ResidentPortalPage
-                  currentUser={currentUser}
-                  tickets={tickets}
-                  onCreateTicket={handleCreateTicket}
-                  onAddFollowUp={handleAddFollowUp}
-                />
-              )}
+                {currentView === 'resident' && (
+                  <ResidentPortalPage
+                    currentUser={currentUser}
+                    tickets={tickets}
+                    onCreateTicket={handleCreateTicket}
+                    onAddFollowUp={handleAddFollowUp}
+                  />
+                )}
 
-              {currentView === 'admin' && (
-                <MaintenanceAdminPage
-                  currentUser={currentUser}
-                  tickets={tickets}
-                  onUpdateTicket={handleUpdateTicket}
-                />
-              )}
+                {currentView === 'admin' && (
+                  <MaintenanceAdminPage
+                    currentUser={currentUser}
+                    tickets={tickets}
+                    onUpdateTicket={handleUpdateTicket}
+                  />
+                )}
 
-              {currentView === 'super_overview' && (
-                <SuperAdminOverviewPage
-                  tickets={tickets}
-                  accounts={accounts}
-                  onCreateAdminAccount={handleCreateAdminAccount}
-                  onToggleAccountStatus={handleToggleAccountStatus}
-                  onDeleteResidentAccount={handleDeleteResidentAccount}
-                  onOpenLogs={() => {
-                    setCurrentView('super_logs');
-                    scrollToTop();
-                  }}
-                />
-              )}
+                {currentView === 'super_overview' && (
+                  <SuperAdminOverviewPage
+                    tickets={tickets}
+                    accounts={accounts}
+                    onCreateAdminAccount={handleCreateAdminAccount}
+                    onToggleAccountStatus={handleToggleAccountStatus}
+                    onDeleteResidentAccount={handleDeleteResidentAccount}
+                    onOpenLogs={handleOpenLogs}
+                  />
+                )}
 
-              {currentView === 'super_logs' && (
-                <SuperAdminLogsPage
-                  tickets={tickets}
-                  accounts={accounts}
-                  onCreateAdminAccount={handleCreateAdminAccount}
-                  onBackToOverview={() => {
-                    setCurrentView('super_overview');
-                    scrollToTop();
-                  }}
-                />
-              )}
+                {currentView === 'super_logs' && (
+                  <SuperAdminLogsPage
+                    tickets={tickets}
+                    accounts={accounts}
+                    onBackToOverview={handleBackToOverview}
+                  />
+                )}
+              </Suspense>
             </main>
 
             <div id="contact-footer">
