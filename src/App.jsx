@@ -66,9 +66,9 @@ function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
-const PUSH_DOWN_PX = {
-  'how-it-works': 12,
-  'visitor-report': 18,
+const SECTION_TOP_GAP_PX = {
+  'how-it-works': -16,
+  'visitor-report': -8,
   'contact-footer': 0,
 };
 
@@ -76,11 +76,14 @@ function scrollToSection(targetId) {
   const el = document.getElementById(targetId);
   if (!el) return;
 
+  const navbar = document.querySelector('.ph-navbar');
+  const navbarHeight = navbar ? navbar.getBoundingClientRect().height : 68;
+  const extraGap = SECTION_TOP_GAP_PX[targetId] ?? 0;
+
   const scroller = document.scrollingElement || document.documentElement;
   const currentScrollY = window.scrollY || scroller.scrollTop || 0;
   const elDocumentTop = el.getBoundingClientRect().top + currentScrollY;
-  const pushDown = PUSH_DOWN_PX[targetId] ?? 0;
-  const targetY = Math.max(0, Math.round(elDocumentTop + pushDown));
+  const targetY = Math.max(0, Math.round(elDocumentTop - navbarHeight - extraGap));
 
   scroller.scrollTo({ top: targetY, behavior: 'auto' });
   window.scrollTo({ top: targetY, behavior: 'auto' });
@@ -680,6 +683,7 @@ export function App() {
 
           {accountSettingsOpen && (
             <AccountSettingsModal
+              isOpen={accountSettingsOpen}
               currentUser={currentUser}
               onClose={() => setAccountSettingsOpen(false)}
             />
