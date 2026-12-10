@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
 import PaginationControls from '../components/PaginationControls';
-import WorkspaceQuickActions from '../components/WorkspaceQuickActions';
 import { formatTicketTimestamp } from '../utils/formatDate';
 
 const PAGE_SIZE = 8;
@@ -22,7 +21,7 @@ function formatReporterLabel(ticket) {
   return ticket.unit ? `${name} (${ticket.unit})` : name;
 }
 
-function SuperAdminLogsPage({ tickets = [], onBackToOverview, onSignOut }) {
+function SuperAdminLogsPage({ tickets = [], onBackToOverview }) {
   const [activeMonth, setActiveMonth] = useState('2026-12');
   const [sourceFilter, setSourceFilter] = useState('All');
   const [zoneFilter, setZoneFilter] = useState('All');
@@ -373,7 +372,14 @@ function SuperAdminLogsPage({ tickets = [], onBackToOverview, onSignOut }) {
             </p>
           </div>
 
-          <WorkspaceQuickActions onSignOut={onSignOut}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.6rem',
+              flexWrap: 'wrap',
+            }}
+          >
             {onBackToOverview && (
               <button
                 type="button"
@@ -392,10 +398,9 @@ function SuperAdminLogsPage({ tickets = [], onBackToOverview, onSignOut }) {
             >
               Export Monthly Log (CSV)
             </button>
-          </WorkspaceQuickActions>
+          </div>
         </div>
 
-        {/* 4 KPI Cards */}
         <div className="ph-kpi-grid-4">
           <div className="ph-card" style={{ padding: '1.15rem' }}>
             <div
@@ -522,7 +527,6 @@ function SuperAdminLogsPage({ tickets = [], onBackToOverview, onSignOut }) {
           </div>
         </div>
 
-        {/* Archive Card & Paginated Table (Max 8 items per page) */}
         <div className="ph-card" style={{ padding: '1.35rem' }}>
           <div
             style={{
