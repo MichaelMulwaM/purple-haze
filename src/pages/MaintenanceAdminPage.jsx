@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
 import PaginationControls from '../components/PaginationControls';
-import WorkspaceQuickActions from '../components/WorkspaceQuickActions';
 import { formatTicketTimestamp } from '../utils/formatDate';
 
 const PAGE_SIZE = 8;
@@ -31,7 +30,6 @@ function MaintenanceAdminPage({
   onUpdateTicket,
   viewMode: controlledViewMode,
   onViewModeChange,
-  onSignOut,
 }) {
   // 'queue' | 'pending' | 'byMonth'
   const [internalViewMode, setInternalViewMode] = useState('queue');
@@ -703,7 +701,7 @@ function MaintenanceAdminPage({
   return (
     <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        {/* Personalized Top Workspace Header with Light Mode & Sign Out */}
+        {/* Personalized Top Workspace Header */}
         <div className="ph-workspace-topbar">
           <div>
             <div className="ph-workspace-meta">
@@ -736,7 +734,7 @@ function MaintenanceAdminPage({
             </p>
           </div>
 
-          <WorkspaceQuickActions onSignOut={onSignOut}>
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="btn-ghost"
@@ -759,7 +757,7 @@ function MaintenanceAdminPage({
             >
               All Tickets ({tickets.length})
             </button>
-          </WorkspaceQuickActions>
+          </div>
         </div>
 
         {/* 4 Summary Cards */}
