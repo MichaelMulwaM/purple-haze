@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
 import PaginationControls from '../components/PaginationControls';
-import WorkspaceQuickActions from '../components/WorkspaceQuickActions';
 import { formatTicketTimestamp } from '../utils/formatDate';
 
 const PAGE_SIZE = 8;
@@ -35,7 +34,6 @@ function SuperAdminOverviewPage({
   tickets = [],
   accounts = [],
   onOpenLogs,
-  onSignOut,
 }) {
   const [selectedMonth, setSelectedMonth] = useState('2026-12');
   const [urgentSourceFilter, setUrgentSourceFilter] = useState('All');
@@ -331,7 +329,6 @@ function SuperAdminOverviewPage({
   return (
     <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        {/* Top Workspace Bar with Light Mode + Sign Out */}
         <div className="ph-workspace-topbar">
           <div>
             <div className="ph-workspace-meta">
@@ -366,7 +363,14 @@ function SuperAdminOverviewPage({
             </p>
           </div>
 
-          <WorkspaceQuickActions onSignOut={onSignOut}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.6rem',
+              flexWrap: 'wrap',
+            }}
+          >
             <select
               className="ph-input"
               style={{
@@ -393,10 +397,9 @@ function SuperAdminOverviewPage({
             >
               All Tickets & CSV →
             </button>
-          </WorkspaceQuickActions>
+          </div>
         </div>
 
-        {/* 4 KPI Cards */}
         <div className="ph-kpi-grid-4">
           <div className="ph-card" style={{ padding: '1.15rem' }}>
             <div
@@ -484,7 +487,6 @@ function SuperAdminOverviewPage({
           </div>
         </div>
 
-        {/* Issue Distribution & SLA Response Metrics */}
         <div
           style={{
             display: 'grid',
@@ -742,7 +744,6 @@ function SuperAdminOverviewPage({
           </div>
         </div>
 
-        {/* Zone Breakdown & Paginated Urgent Queue (Max 8 items) */}
         <div
           style={{
             display: 'grid',
@@ -751,7 +752,9 @@ function SuperAdminOverviewPage({
           }}
         >
           <div className="ph-card" style={{ padding: '1.4rem' }}>
-            <h2 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}>
+            <h2
+              style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}
+            >
               Issues by Property Zone
             </h2>
             <div
