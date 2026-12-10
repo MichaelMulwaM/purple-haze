@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
 import PaginationControls from '../components/PaginationControls';
-import WorkspaceQuickActions from '../components/WorkspaceQuickActions';
 import {
   buildLocalSafetyPrecaution,
   generateTicketSafetyPrecaution,
@@ -35,7 +34,6 @@ function ResidentPortalPage({
   onAddFollowUp,
   activeTab: controlledTab,
   onTabChange,
-  onSignOut,
 }) {
   const [internalTab, setInternalTab] = useState('requests');
   const activeTab = controlledTab || internalTab;
@@ -221,7 +219,7 @@ function ResidentPortalPage({
   return (
     <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        {/* Personalized Top Workspace Header with Light Mode & Sign Out */}
+        {/* Personalized Top Workspace Header */}
         <div className="ph-workspace-topbar">
           <div>
             <div className="ph-workspace-meta">
@@ -256,7 +254,7 @@ function ResidentPortalPage({
             </p>
           </div>
 
-          <WorkspaceQuickActions onSignOut={onSignOut}>
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
             <button
               type="button"
               className={activeTab === 'requests' ? 'btn-gold' : 'btn-ghost'}
@@ -280,7 +278,7 @@ function ResidentPortalPage({
             >
               + Report an Issue
             </button>
-          </WorkspaceQuickActions>
+          </div>
         </div>
 
         {submittedNotice && (
