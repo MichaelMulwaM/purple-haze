@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
+import PaginationControls from '../components/PaginationControls';
+import WorkspaceQuickActions from '../components/WorkspaceQuickActions';
 import { formatTicketTimestamp } from '../utils/formatDate';
+
+const PAGE_SIZE = 8;
 
 const MONTH_TABS = [
   { key: '2026-12', label: 'DEC 2026' },
@@ -18,57 +22,53 @@ function formatReporterLabel(ticket) {
   return ticket.unit ? `${name} (${ticket.unit})` : name;
 }
 
-function classifyIssueCategory(ticket) {
-  const text = `${ticket.title || ''} ${ticket.description || ''} ${ticket.zone || ''}`;
-  if (/plumb|water|tap|sink|heater|leak|pipe|drain|toilet|bath/i.test(text)) {
-    return 'Plumbing';
-  }
-  if (/light|power|generator|electrical|switch|socket|voltage|outage/i.test(text)) {
-    return 'Electrical';
-  }
-  if (/lift|elevator|gym|pool|parking|gate/i.test(text)) {
-    return 'Lifts & Gym';
-  }
-  return 'Others';
-}
-
-function SuperAdminLogsPage({
-  tickets = [],
-  accounts = [],
-  onBackToOverview,
-}) {
+function SuperAdminLogsPage({ tickets = [], onBackToOverview, onSignOut }) {
   const [activeMonth, setActiveMonth] = useState('2026-12');
-  const [sourceFilter, setSourceFilter] = useState('All'); // 'All' | 'Resident' | 'Visitor'
+  const [sourceFilter, setSourceFilter] = useState('All');
   const [zoneFilter, setZoneFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [inspectedTicket, setInspectedTicket] = useState(null);
   const [showFullPhoto, setShowFullPhoto] = useState(false);
 
-  const monthFiltered = tickets.filter((t) => {
-    const ticketMonth = t.monthKey || '2026-12';
-    if (activeMonth === 'older') {
-      return !['2026-12', '2026-11', '2026-10'].includes(ticketMonth);
-    }
-    return ticketMonth === activeMonth;
-  });
+  const monthFiltered = useMemo(
+    () =>
+      tickets.filter((t) => {
+        const ticketMonth = t.monthKey || '2026-12';
+        if (activeMonth === 'older') {
+          return !['2026-12', '2026-11', '2026-10'].includes(ticketMonth);
+        }
+        return ticketMonth === activeMonth;
+      }),
+    [tickets, activeMonth]
+  );
 
-  const filteredLogs = monthFiltered.filter((t) => {
-    const tSource = t.source || 'Resident';
-    const matchesSource = sourceFilter === 'All' || tSource === sourceFilter;
-    const matchesZone = zoneFilter === 'All' || t.zone === zoneFilter;
-    const matchesStatus = statusFilter === 'All' || t.status === statusFilter;
-    const q = search.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      (t.title || '').toLowerCase().includes(q) ||
-      (t.id || '').toLowerCase().includes(q) ||
-      (t.unit || '').toLowerCase().includes(q) ||
-      (t.submittedBy || '').toLowerCase().includes(q) ||
-      (t.submittedByEmail || '').toLowerCase().includes(q) ||
-      (t.contactPhone || '').toLowerCase().includes(q);
-    return matchesSource && matchesZone && matchesStatus && matchesSearch;
-  });
+  const filteredLogs = useMemo(
+    () =>
+      monthFiltered.filter((t) => {
+        const tSource = t.source || 'Resident';
+        const matchesSource = sourceFilter === 'All' || tSource === sourceFilter;
+        const matchesZone = zoneFilter === 'All' || t.zone === zoneFilter;
+        const matchesStatus = statusFilter === 'All' || t.status === statusFilter;
+        const q = search.trim().toLowerCase();
+        const matchesSearch =
+          !q ||
+          (t.title || '').toLowerCase().includes(q) ||
+          (t.id || '').toLowerCase().includes(q) ||
+          (t.unit || '').toLowerCase().includes(q) ||
+          (t.submittedBy || '').toLowerCase().includes(q) ||
+          (t.submittedByEmail || '').toLowerCase().includes(q) ||
+          (t.contactPhone || '').toLowerCase().includes(q);
+        return matchesSource && matchesZone && matchesStatus && matchesSearch;
+      }),
+    [monthFiltered, sourceFilter, zoneFilter, statusFilter, search]
+  );
+
+  const paginatedLogs = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredLogs.slice(start, start + PAGE_SIZE);
+  }, [filteredLogs, currentPage]);
 
   const handleExportCsv = () => {
     const headers = [
@@ -152,7 +152,6 @@ function SuperAdminLogsPage({
               style={{
                 fontSize: '0.72rem',
                 fontWeight: 700,
-                letterSpacing: '0.09em',
                 color: 'var(--text-secondary)',
               }}
             >
@@ -192,16 +191,12 @@ function SuperAdminLogsPage({
                   style={{
                     fontSize: '0.7rem',
                     fontWeight: 700,
-                    letterSpacing: '0.06em',
                     padding: '0.25rem 0.6rem',
                     borderRadius: '999px',
                     background: isVisitor
                       ? 'rgba(212, 175, 55, 0.14)'
                       : 'rgba(139, 92, 246, 0.16)',
                     color: isVisitor ? 'var(--accent-gold)' : '#C4B5FD',
-                    border: isVisitor
-                      ? '1px solid rgba(212, 175, 55, 0.35)'
-                      : '1px solid rgba(139, 92, 246, 0.3)',
                   }}
                 >
                   {isVisitor ? 'VISITOR' : 'RESIDENT'}
@@ -341,52 +336,9 @@ function SuperAdminLogsPage({
     );
   }
 
-  const categoryCounts = tickets.reduce(
-    (acc, t) => {
-      const cat = classifyIssueCategory(t);
-      acc[cat] = (acc[cat] || 0) + 1;
-      return acc;
-    },
-    { Plumbing: 0, Electrical: 0, 'Lifts & Gym': 0, Others: 0 }
-  );
-
-  const totalCategoryItems = Object.values(categoryCounts).reduce(
-    (sum, n) => sum + n,
-    0
-  );
-
-  const plumbingPct =
-    totalCategoryItems > 0
-      ? Math.round((categoryCounts.Plumbing / totalCategoryItems) * 100)
-      : 40;
-  const electricalPct =
-    totalCategoryItems > 0
-      ? Math.round((categoryCounts.Electrical / totalCategoryItems) * 100)
-      : 30;
-  const liftsPct =
-    totalCategoryItems > 0
-      ? Math.round((categoryCounts['Lifts & Gym'] / totalCategoryItems) * 100)
-      : 20;
-  const othersPct =
-    totalCategoryItems > 0
-      ? Math.max(0, 100 - plumbingPct - electricalPct - liftsPct)
-      : 10;
-
-  const radius = 54;
-  const circumference = 2 * Math.PI * radius;
-  const seg1 = (plumbingPct / 100) * circumference;
-  const seg2 = (electricalPct / 100) * circumference;
-  const seg3 = (liftsPct / 100) * circumference;
-  const seg4 = (othersPct / 100) * circumference;
-
-  const staffList = accounts.filter(
-    (a) => a.role === 'admin' || a.role === 'super_admin'
-  );
-
   return (
     <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        {/* Personalized Top Workspace Header */}
         <div className="ph-workspace-topbar">
           <div>
             <div className="ph-workspace-meta">
@@ -421,7 +373,7 @@ function SuperAdminLogsPage({
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <WorkspaceQuickActions onSignOut={onSignOut}>
             {onBackToOverview && (
               <button
                 type="button"
@@ -440,19 +392,27 @@ function SuperAdminLogsPage({
             >
               Export Monthly Log (CSV)
             </button>
-          </div>
+          </WorkspaceQuickActions>
         </div>
 
-        {/* 4 KPI Cards (Single Row on Desktop) */}
+        {/* 4 KPI Cards */}
         <div className="ph-kpi-grid-4">
           <div className="ph-card" style={{ padding: '1.15rem' }}>
             <div
-              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: 'var(--text-secondary)',
+              }}
             >
               PERIOD SUBMISSIONS
             </div>
             <div
-              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+              style={{
+                fontSize: '1.75rem',
+                fontWeight: 800,
+                marginTop: '0.2rem',
+              }}
             >
               {filteredLogs.length}{' '}
               <span
@@ -469,12 +429,20 @@ function SuperAdminLogsPage({
 
           <div className="ph-card" style={{ padding: '1.15rem' }}>
             <div
-              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: 'var(--text-secondary)',
+              }}
             >
               RESOLVED RATE
             </div>
             <div
-              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+              style={{
+                fontSize: '1.75rem',
+                fontWeight: 800,
+                marginTop: '0.2rem',
+              }}
             >
               78.5%{' '}
               <span
@@ -491,12 +459,20 @@ function SuperAdminLogsPage({
 
           <div className="ph-card" style={{ padding: '1.15rem' }}>
             <div
-              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: 'var(--text-secondary)',
+              }}
             >
               AVG TURNAROUND
             </div>
             <div
-              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+              style={{
+                fontSize: '1.75rem',
+                fontWeight: 800,
+                marginTop: '0.2rem',
+              }}
             >
               3.8h{' '}
               <span
@@ -513,12 +489,20 @@ function SuperAdminLogsPage({
 
           <div className="ph-card" style={{ padding: '1.15rem' }}>
             <div
-              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: 'var(--text-secondary)',
+              }}
             >
               URGENT PENDING
             </div>
             <div
-              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+              style={{
+                fontSize: '1.75rem',
+                fontWeight: 800,
+                marginTop: '0.2rem',
+              }}
             >
               {
                 tickets.filter(
@@ -538,11 +522,8 @@ function SuperAdminLogsPage({
           </div>
         </div>
 
-        {/* Archive Card & Scrollable Table */}
-        <div
-          className="ph-card"
-          style={{ padding: '1.35rem', marginBottom: '1.4rem' }}
-        >
+        {/* Archive Card & Paginated Table (Max 8 items per page) */}
+        <div className="ph-card" style={{ padding: '1.35rem' }}>
           <div
             style={{
               display: 'flex',
@@ -571,7 +552,10 @@ function SuperAdminLogsPage({
                   type="button"
                   className={activeMonth === m.key ? 'btn-gold' : 'btn-ghost'}
                   style={{ padding: '0.38rem 0.75rem', fontSize: '0.75rem' }}
-                  onClick={() => setActiveMonth(m.key)}
+                  onClick={() => {
+                    setActiveMonth(m.key);
+                    setCurrentPage(1);
+                  }}
                 >
                   {m.label}
                 </button>
@@ -592,12 +576,18 @@ function SuperAdminLogsPage({
               className="ph-input"
               placeholder="Search resident, unit, ID, or issue..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
             />
             <select
               className="ph-input"
               value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value)}
+              onChange={(e) => {
+                setSourceFilter(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="All">All Sources (Residents & Visitors)</option>
               <option value="Resident">Resident Tickets</option>
@@ -606,7 +596,10 @@ function SuperAdminLogsPage({
             <select
               className="ph-input"
               value={zoneFilter}
-              onChange={(e) => setZoneFilter(e.target.value)}
+              onChange={(e) => {
+                setZoneFilter(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="All">All Zones</option>
               <option value="Apartment / Unit (Private)">
@@ -619,7 +612,10 @@ function SuperAdminLogsPage({
             <select
               className="ph-input"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="All">All Statuses</option>
               <option value="Pending">Pending</option>
@@ -635,6 +631,7 @@ function SuperAdminLogsPage({
                 setSourceFilter('All');
                 setZoneFilter('All');
                 setStatusFilter('All');
+                setCurrentPage(1);
               }}
             >
               Reset Filters
@@ -656,7 +653,7 @@ function SuperAdminLogsPage({
                 </tr>
               </thead>
               <tbody>
-                {filteredLogs.length === 0 ? (
+                {paginatedLogs.length === 0 ? (
                   <tr>
                     <td
                       colSpan={8}
@@ -669,7 +666,7 @@ function SuperAdminLogsPage({
                     </td>
                   </tr>
                 ) : (
-                  filteredLogs.map((t, index) => {
+                  paginatedLogs.map((t, index) => {
                     const isVisitor = t.source === 'Visitor';
                     return (
                       <tr
@@ -685,7 +682,7 @@ function SuperAdminLogsPage({
                             fontSize: '0.8rem',
                           }}
                         >
-                          {index + 1}
+                          {(currentPage - 1) * PAGE_SIZE + index + 1}
                         </td>
                         <td
                           style={{
@@ -701,7 +698,6 @@ function SuperAdminLogsPage({
                             style={{
                               fontSize: '0.7rem',
                               fontWeight: 700,
-                              letterSpacing: '0.04em',
                               padding: '0.2rem 0.5rem',
                               borderRadius: '999px',
                               background: isVisitor
@@ -710,9 +706,6 @@ function SuperAdminLogsPage({
                               color: isVisitor
                                 ? 'var(--accent-gold)'
                                 : '#C4B5FD',
-                              border: isVisitor
-                                ? '1px solid rgba(212, 175, 55, 0.35)'
-                                : '1px solid rgba(139, 92, 246, 0.3)',
                             }}
                           >
                             {isVisitor ? 'Visitor' : 'Resident'}
@@ -770,263 +763,14 @@ function SuperAdminLogsPage({
               </tbody>
             </table>
           </div>
-        </div>
 
-        {/* Distribution & SLA Charts */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-            gap: '1.2rem',
-          }}
-        >
-          <div className="ph-card" style={{ padding: '1.35rem' }}>
-            <div style={{ fontWeight: 700, fontSize: '1rem' }}>
-              Issue Distribution
-            </div>
-            <div
-              style={{
-                fontSize: '0.8rem',
-                color: 'var(--text-secondary)',
-                marginBottom: '1rem',
-              }}
-            >
-              Category breakdown across Purple Haze
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'center',
-                marginBottom: '1rem',
-              }}
-            >
-              <svg
-                width="144"
-                height="144"
-                viewBox="0 0 144 144"
-                aria-label="Issue Distribution Donut Chart"
-              >
-                <circle
-                  cx="72"
-                  cy="72"
-                  r={radius}
-                  fill="none"
-                  stroke="rgba(255,255,255,0.06)"
-                  strokeWidth="16"
-                />
-                <circle
-                  cx="72"
-                  cy="72"
-                  r={radius}
-                  fill="none"
-                  stroke="#D4AF37"
-                  strokeWidth="16"
-                  strokeDasharray={`${seg1} ${circumference}`}
-                  strokeDashoffset="0"
-                  transform="rotate(-90 72 72)"
-                />
-                <circle
-                  cx="72"
-                  cy="72"
-                  r={radius}
-                  fill="none"
-                  stroke="#A78BFA"
-                  strokeWidth="16"
-                  strokeDasharray={`${seg2} ${circumference}`}
-                  strokeDashoffset={`${-seg1}`}
-                  transform="rotate(-90 72 72)"
-                />
-                <circle
-                  cx="72"
-                  cy="72"
-                  r={radius}
-                  fill="none"
-                  stroke="#F59E0B"
-                  strokeWidth="16"
-                  strokeDasharray={`${seg3} ${circumference}`}
-                  strokeDashoffset={`${-(seg1 + seg2)}`}
-                  transform="rotate(-90 72 72)"
-                />
-                <circle
-                  cx="72"
-                  cy="72"
-                  r={radius}
-                  fill="none"
-                  stroke="#34D399"
-                  strokeWidth="16"
-                  strokeDasharray={`${seg4} ${circumference}`}
-                  strokeDashoffset={`${-(seg1 + seg2 + seg3)}`}
-                  transform="rotate(-90 72 72)"
-                />
-              </svg>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '0.45rem',
-                fontSize: '0.78rem',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <div>
-                <span style={{ color: '#D4AF37' }}>●</span> Plumbing (
-                {plumbingPct}%)
-              </div>
-              <div>
-                <span style={{ color: '#A78BFA' }}>●</span> Electrical (
-                {electricalPct}%)
-              </div>
-              <div>
-                <span style={{ color: '#F59E0B' }}>●</span> Lifts & Gym (
-                {liftsPct}%)
-              </div>
-              <div>
-                <span style={{ color: '#34D399' }}>●</span> Others ({othersPct}
-                %)
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="ph-card"
-            style={{
-              padding: '1.35rem',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-            }}
-          >
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '1rem' }}>
-                SLA Response Metrics
-              </div>
-              <div
-                style={{
-                  fontSize: '0.8rem',
-                  color: 'var(--text-secondary)',
-                  marginBottom: '1.1rem',
-                }}
-              >
-                Target resolution vs actual
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.9rem',
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: '0.76rem',
-                      marginBottom: '0.3rem',
-                    }}
-                  >
-                    <span>URGENT REQUESTS ({'<'} 2 HRS)</span>
-                    <strong style={{ color: 'var(--accent-gold)' }}>92%</strong>
-                  </div>
-                  <div
-                    style={{
-                      height: '6px',
-                      borderRadius: '999px',
-                      background: 'var(--bg-canvas)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '92%',
-                        height: '100%',
-                        borderRadius: '999px',
-                        background: 'var(--accent-gold)',
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: '0.76rem',
-                      marginBottom: '0.3rem',
-                    }}
-                  >
-                    <span>STANDARD APARTMENT ({'<'} 12 HRS)</span>
-                    <strong style={{ color: '#A78BFA' }}>88%</strong>
-                  </div>
-                  <div
-                    style={{
-                      height: '6px',
-                      borderRadius: '999px',
-                      background: 'var(--bg-canvas)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '88%',
-                        height: '100%',
-                        borderRadius: '999px',
-                        background: '#A78BFA',
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: '0.76rem',
-                      marginBottom: '0.3rem',
-                    }}
-                  >
-                    <span>COMMON AMENITIES ({'<'} 24 HRS)</span>
-                    <strong>96%</strong>
-                  </div>
-                  <div
-                    style={{
-                      height: '6px',
-                      borderRadius: '999px',
-                      background: 'var(--bg-canvas)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '96%',
-                        height: '100%',
-                        borderRadius: '999px',
-                        background: '#94A3B8',
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div
-              style={{
-                marginTop: '1rem',
-                paddingTop: '0.75rem',
-                borderTop: '1px solid var(--border-subtle)',
-                fontSize: '0.76rem',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              REGISTERED STAFF ACCOUNTS:{' '}
-              <strong style={{ color: 'var(--text-primary)' }}>
-                {staffList.length}
-              </strong>
-            </div>
-          </div>
+          <PaginationControls
+            currentPage={currentPage}
+            totalItems={filteredLogs.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setCurrentPage}
+            itemLabel="records"
+          />
         </div>
       </div>
     </section>
