@@ -27,6 +27,7 @@ import {
 import { auth, secondaryAuth, db } from './firebase/config';
 import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
+import Sidebar from './components/Sidebar';
 import Footer from './components/Footer';
 import LandingPage from './pages/LandingPage';
 import './styles/theme.css';
@@ -57,10 +58,10 @@ function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
-// Positive values scroll further down from the section's top edge; negative values scroll higher up.
 const PUSH_DOWN_PX = {
   'how-it-works': 12,
   'visitor-report': 18,
+  'super-directory': -16,
   'contact-footer': 0,
 };
 
@@ -80,6 +81,8 @@ function scrollToSection(targetId) {
 
 export function App() {
   const [currentView, setCurrentView] = useState('landing');
+  const [residentTab, setResidentTab] = useState('requests');
+  const [adminViewMode, setAdminViewMode] = useState('recent8');
   const [tickets, setTickets] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
@@ -87,11 +90,16 @@ export function App() {
 
   const routeByRole = useCallback((user) => {
     setCurrentUser(user);
+    if (user?.role === 'resident') {
+      setResidentTab('requests');
+    }
+    if (user?.role === 'admin') {
+      setAdminViewMode('recent8');
+    }
     setCurrentView(getDefaultViewForRole(user?.role));
     scrollToTop();
   }, []);
 
-  // Keep user session & Firestore profile synced across refreshes
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
@@ -129,7 +137,6 @@ export function App() {
     return () => unsubscribeAuth();
   }, []);
 
-  // Real-time Firestore listener for maintenance tickets (signed-in users only)
   useEffect(() => {
     if (!currentUser) {
       setTickets([]);
@@ -159,7 +166,6 @@ export function App() {
     return () => unsubscribeTickets();
   }, [currentUser]);
 
-  // Real-time Firestore listener for user & staff accounts (staff roles only)
   useEffect(() => {
     if (
       !currentUser ||
@@ -190,6 +196,8 @@ export function App() {
     try {
       await signOut(auth);
       setCurrentUser(null);
+      setResidentTab('requests');
+      setAdminViewMode('recent8');
       setCurrentView('landing');
       scrollToTop();
     } catch (err) {
@@ -372,7 +380,16 @@ export function App() {
     }
   }, []);
 
-  // Role-locked navigation (signed-in users stay inside their active portal)
+  const isSignedInPortal =
+    Boolean(currentUser) &&
+    currentView !== 'landing' &&
+    currentView !== 'signin';
+
+  const pendingCount = useMemo(
+    () => tickets.filter((t) => t.status === 'Pending').length,
+    [tickets]
+  );
+
   const navItems = useMemo(() => {
     if (!currentUser) {
       return currentView === 'landing'
@@ -389,25 +406,79 @@ export function App() {
     }
     if (currentUser.role === 'super_admin') {
       return [
-        { id: 'super_overview', label: 'Executive Overview' },
-        { id: 'super_logs', label: 'Maintenance Logs' },
-        { id: 'contact-footer', label: 'Contact' },
+        { id: 'super_overview', label: 'Dashboard & KPIs' },
+        { id: 'super_logs', label: 'All Tickets & Logs' },
+        { id: 'super:directory', label: 'Residents & Staff' },
+        { id: 'contact-footer', label: 'Contact Desk' },
       ];
     }
     if (currentUser.role === 'admin') {
       return [
-        { id: 'admin', label: 'Maintenance Queue' },
-        { id: 'contact-footer', label: 'Contact' },
+        {
+          id: 'admin:queue',
+          label: 'Maintenance Queue',
+          badge: pendingCount > 0 ? pendingCount : null,
+        },
+        {
+          id: 'admin:all',
+          label: 'All Tickets',
+          badge: tickets.length > 0 ? tickets.length : null,
+        },
+        { id: 'contact-footer', label: 'Contact Desk' },
       ];
     }
     return [
-      { id: 'resident', label: 'My Tickets' },
-      { id: 'contact-footer', label: 'Contact' },
+      { id: 'resident:requests', label: 'My Tickets' },
+      { id: 'resident:report', label: 'Report an Issue' },
+      { id: 'contact-footer', label: 'Contact Desk' },
     ];
-  }, [currentUser, currentView]);
+  }, [currentUser, currentView, pendingCount, tickets.length]);
+
+  const activeSidebarId = useMemo(() => {
+    if (currentView === 'resident') {
+      return residentTab === 'report' ? 'resident:report' : 'resident:requests';
+    }
+    if (currentView === 'admin') {
+      return adminViewMode === 'byMonth' ? 'admin:all' : 'admin:queue';
+    }
+    return currentView;
+  }, [currentView, residentTab, adminViewMode]);
 
   const handleNavClick = useCallback(
     (targetId) => {
+      if (targetId === 'resident:requests') {
+        setResidentTab('requests');
+        setCurrentView('resident');
+        scrollToTop();
+        return;
+      }
+      if (targetId === 'resident:report') {
+        setResidentTab('report');
+        setCurrentView('resident');
+        scrollToTop();
+        return;
+      }
+      if (targetId === 'admin:queue') {
+        setAdminViewMode('recent8');
+        setCurrentView('admin');
+        scrollToTop();
+        return;
+      }
+      if (targetId === 'admin:all') {
+        setAdminViewMode('byMonth');
+        setCurrentView('admin');
+        scrollToTop();
+        return;
+      }
+      if (targetId === 'super:directory') {
+        if (currentView !== 'super_overview') {
+          setCurrentView('super_overview');
+          setTimeout(() => scrollToSection('super-directory'), 60);
+        } else {
+          scrollToSection('super-directory');
+        }
+        return;
+      }
       if (
         currentView === 'landing' &&
         (targetId === 'how-it-works' ||
@@ -429,6 +500,12 @@ export function App() {
 
   const handleBrandClick = useCallback(() => {
     if (currentUser) {
+      if (currentUser.role === 'resident') {
+        setResidentTab('requests');
+      }
+      if (currentUser.role === 'admin') {
+        setAdminViewMode('recent8');
+      }
       setCurrentView(getDefaultViewForRole(currentUser.role));
     } else {
       setCurrentView('landing');
@@ -480,112 +557,141 @@ export function App() {
     scrollToTop();
   }, []);
 
-  return (
-    <ThemeProvider>
-      <div className="ph-app">
-        {authChecking ? (
+  const renderPageContent = () => {
+    if (currentView === 'landing') {
+      return (
+        <LandingPage
+          currentUser={currentUser}
+          onGoToDashboard={handleGoToDashboard}
+          onNavigateToPortal={handleNavigateToPortal}
+          onSubmitVisitorReport={handleVisitorReport}
+        />
+      );
+    }
+
+    return (
+      <Suspense
+        fallback={
           <div
             style={{
-              minHeight: '100vh',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'var(--bg-canvas)',
+              padding: '3rem 1rem',
+              textAlign: 'center',
               color: 'var(--text-secondary)',
               fontSize: '0.88rem',
-              letterSpacing: '0.06em',
             }}
           >
-            Restoring Purple Haze session...
+            Loading view...
           </div>
-        ) : (
-          <>
-            <Navbar
-              currentView={currentView}
+        }
+      >
+        {currentView === 'signin' && (
+          <SignInPage
+            onLoginSuccess={routeByRole}
+            onRegisterResident={routeByRole}
+            onBackToLanding={handleBackToLanding}
+          />
+        )}
+
+        {currentView === 'resident' && (
+          <ResidentPortalPage
+            currentUser={currentUser}
+            tickets={tickets}
+            onCreateTicket={handleCreateTicket}
+            onAddFollowUp={handleAddFollowUp}
+            activeTab={residentTab}
+            onTabChange={setResidentTab}
+          />
+        )}
+
+        {currentView === 'admin' && (
+          <MaintenanceAdminPage
+            currentUser={currentUser}
+            tickets={tickets}
+            onUpdateTicket={handleUpdateTicket}
+            viewMode={adminViewMode}
+            onViewModeChange={setAdminViewMode}
+          />
+        )}
+
+        {currentView === 'super_overview' && (
+          <SuperAdminOverviewPage
+            tickets={tickets}
+            accounts={accounts}
+            onCreateAdminAccount={handleCreateAdminAccount}
+            onToggleAccountStatus={handleToggleAccountStatus}
+            onDeleteResidentAccount={handleDeleteResidentAccount}
+            onOpenLogs={handleOpenLogs}
+          />
+        )}
+
+        {currentView === 'super_logs' && (
+          <SuperAdminLogsPage
+            tickets={tickets}
+            accounts={accounts}
+            onBackToOverview={handleBackToOverview}
+          />
+        )}
+      </Suspense>
+    );
+  };
+
+  return (
+    <ThemeProvider>
+      {authChecking ? (
+        <div
+          style={{
+            minHeight: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: 'var(--bg-canvas)',
+            color: 'var(--text-secondary)',
+            fontSize: '0.88rem',
+            letterSpacing: '0.06em',
+          }}
+        >
+          Restoring Purple Haze session...
+        </div>
+      ) : isSignedInPortal ? (
+        <div className="ph-portal-shell">
+          <div className="ph-portal-body">
+            <Sidebar
+              currentView={activeSidebarId}
               onNavigate={handleNavClick}
               onBrandClick={handleBrandClick}
               navItems={navItems}
               portalTag="KILELESHWA • NAIROBI"
-              rightAction={rightAction}
               currentUser={currentUser}
+              onSignOut={handleSignOut}
             />
 
-            <main style={{ flex: 1 }}>
-              {currentView === 'landing' && (
-                <LandingPage
-                  currentUser={currentUser}
-                  onGoToDashboard={handleGoToDashboard}
-                  onNavigateToPortal={handleNavigateToPortal}
-                  onSubmitVisitorReport={handleVisitorReport}
-                />
-              )}
-
-              <Suspense
-                fallback={
-                  <div
-                    style={{
-                      padding: '3rem 1rem',
-                      textAlign: 'center',
-                      color: 'var(--text-secondary)',
-                      fontSize: '0.88rem',
-                    }}
-                  >
-                    Loading view...
-                  </div>
-                }
-              >
-                {currentView === 'signin' && (
-                  <SignInPage
-                    onLoginSuccess={routeByRole}
-                    onRegisterResident={routeByRole}
-                    onBackToLanding={handleBackToLanding}
-                  />
-                )}
-
-                {currentView === 'resident' && (
-                  <ResidentPortalPage
-                    currentUser={currentUser}
-                    tickets={tickets}
-                    onCreateTicket={handleCreateTicket}
-                    onAddFollowUp={handleAddFollowUp}
-                  />
-                )}
-
-                {currentView === 'admin' && (
-                  <MaintenanceAdminPage
-                    currentUser={currentUser}
-                    tickets={tickets}
-                    onUpdateTicket={handleUpdateTicket}
-                  />
-                )}
-
-                {currentView === 'super_overview' && (
-                  <SuperAdminOverviewPage
-                    tickets={tickets}
-                    accounts={accounts}
-                    onCreateAdminAccount={handleCreateAdminAccount}
-                    onToggleAccountStatus={handleToggleAccountStatus}
-                    onDeleteResidentAccount={handleDeleteResidentAccount}
-                    onOpenLogs={handleOpenLogs}
-                  />
-                )}
-
-                {currentView === 'super_logs' && (
-                  <SuperAdminLogsPage
-                    tickets={tickets}
-                    accounts={accounts}
-                    onBackToOverview={handleBackToOverview}
-                  />
-                )}
-              </Suspense>
-            </main>
-
-            <div id="contact-footer">
-              <Footer />
+            <div className="ph-portal-main-col">
+              <main className="ph-portal-content">{renderPageContent()}</main>
+              <div id="contact-footer">
+                <Footer />
+              </div>
             </div>
-          </>
-        )}
-      </div>
+          </div>
+        </div>
+      ) : (
+        <div className="ph-app">
+          <Navbar
+            currentView={currentView}
+            onNavigate={handleNavClick}
+            onBrandClick={handleBrandClick}
+            navItems={navItems}
+            portalTag="KILELESHWA • NAIROBI"
+            rightAction={rightAction}
+            currentUser={currentUser}
+          />
+
+          <main style={{ flex: 1 }}>{renderPageContent()}</main>
+
+          <div id="contact-footer">
+            <Footer />
+          </div>
+        </div>
+      )}
     </ThemeProvider>
   );
 }
