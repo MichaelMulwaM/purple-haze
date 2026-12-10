@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { compressImageToDataUrl } from '../utils/imageCompression';
 
 const VISITOR_ZONES = [
   'Common Areas',
@@ -15,28 +16,36 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
   const [contactPhone, setContactPhone] = useState('');
   const [photoName, setPhotoName] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submittedReceipt, setSubmittedReceipt] = useState(null);
 
-  const handleVisitorPhotoChange = (e) => {
+  const handleVisitorPhotoChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) {
       setPhotoName('');
       setPhotoUrl('');
       return;
     }
+
     setPhotoName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPhotoUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressedUrl = await compressImageToDataUrl(file);
+      setPhotoUrl(compressedUrl);
+    } catch (err) {
+      console.warn('Visitor photo compression fallback:', err.message);
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setPhotoUrl(reader.result);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!title.trim() || !description.trim()) return;
+    if (!title.trim() || !description.trim() || submitting) return;
 
     const payload = {
       zone,
@@ -47,16 +56,21 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
       photoUrl: photoUrl || null,
     };
 
-    if (onSubmitVisitorReport) {
-      onSubmitVisitorReport(payload);
-    }
+    setSubmitting(true);
+    try {
+      if (onSubmitVisitorReport) {
+        await onSubmitVisitorReport(payload);
+      }
 
-    setSubmittedReceipt(payload);
-    setTitle('');
-    setDescription('');
-    setContactPhone('');
-    setPhotoName('');
-    setPhotoUrl('');
+      setSubmittedReceipt(payload);
+      setTitle('');
+      setDescription('');
+      setContactPhone('');
+      setPhotoName('');
+      setPhotoUrl('');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -489,6 +503,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                 <button
                   type="submit"
                   className="btn-gold"
+                  disabled={submitting}
                   style={{
                     width: '100%',
                     textTransform: 'uppercase',
@@ -497,7 +512,7 @@ function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
                     padding: '0.75rem 1.15rem',
                   }}
                 >
-                  SUBMIT VISITOR REPORT
+                  {submitting ? 'SUBMITTING...' : 'SUBMIT VISITOR REPORT'}
                 </button>
               </form>
             </div>
