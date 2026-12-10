@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import PaginationControls from '../components/PaginationControls';
-import WorkspaceQuickActions from '../components/WorkspaceQuickActions';
 
 const PAGE_SIZE = 8;
 
@@ -9,7 +8,6 @@ function SuperAdminAccessControlPage({
   accounts = [],
   onCreateAdminAccount,
   onToggleAccountStatus,
-  onSignOut,
 }) {
   const [adminName, setAdminName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
@@ -116,11 +114,8 @@ function SuperAdminAccessControlPage({
               staff permissions.
             </p>
           </div>
-
-          <WorkspaceQuickActions onSignOut={onSignOut} />
         </div>
 
-        {/* Create Admin Account Form */}
         <div
           className="ph-card"
           style={{ padding: '1.5rem', marginBottom: '1.5rem' }}
@@ -253,7 +248,6 @@ function SuperAdminAccessControlPage({
           </form>
         </div>
 
-        {/* Admin List (Max 8 per page) */}
         <div className="ph-card" style={{ padding: '1.5rem' }}>
           <div
             style={{
@@ -379,8 +373,8 @@ function SuperAdminAccessControlPage({
                             type="button"
                             className="btn-ghost"
                             style={{
-                              padding: '0.35rem 0.7rem',
-                              fontSize: '0.76rem',
+                              padding: '0.32rem 0.65rem',
+                              fontSize: '0.74rem',
                             }}
                             onClick={() =>
                               onToggleAccountStatus &&
