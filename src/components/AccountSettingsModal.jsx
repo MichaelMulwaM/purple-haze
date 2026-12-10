@@ -6,70 +6,54 @@ import {
 } from 'firebase/auth';
 import { auth } from '../firebase/config';
 
-const ROLE_LABELS = {
-  resident: 'Resident',
-  admin: 'Maintenance Admin (Caretaker)',
-  super_admin: 'Super Admin',
-};
-
-function mapPasswordError(err) {
-  switch (err?.code) {
-    case 'auth/wrong-password':
-    case 'auth/invalid-credential':
-      return 'Your current password is incorrect.';
-    case 'auth/weak-password':
-      return 'New password must be at least 6 characters long.';
-    case 'auth/too-many-requests':
-      return 'Too many attempts. Please wait a moment and try again.';
-    case 'auth/requires-recent-login':
-      return 'Please sign out and sign back in before changing your password.';
-    default:
-      return err?.message || 'Could not update password. Please try again.';
-  }
-}
-
-function AccountSettingsModal({ isOpen, onClose, currentUser }) {
+function AccountSettingsModal({ isOpen, currentUser, onClose }) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
 
-  if (!isOpen || !currentUser) return null;
+  if (!isOpen) return null;
 
-  const handleClose = () => {
+  const firebaseUser = auth.currentUser;
+  const hasPasswordProvider = Boolean(
+    firebaseUser?.providerData?.some(
+      (provider) => provider.providerId === 'password'
+    )
+  );
+
+  const resetFormState = () => {
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
     setError('');
-    setSuccess('');
-    if (onClose) onClose();
+    setStatusMessage('');
   };
 
-  const handleSubmit = async (e) => {
+  const handleClose = () => {
+    if (saving) return;
+    resetFormState();
+    onClose?.();
+  };
+
+  const handlePasswordUpdate = async (e) => {
     e.preventDefault();
     setError('');
-    setSuccess('');
+    setStatusMessage('');
+
+    if (!firebaseUser || !firebaseUser.email) {
+      setError('No active email/password session was found.');
+      return;
+    }
 
     if (newPassword.length < 6) {
-      setError('New password must be at least 6 characters long.');
+      setError('New password must be at least 6 characters.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
       setError('New password and confirmation do not match.');
-      return;
-    }
-
-    if (currentPassword === newPassword) {
-      setError('New password must be different from your current password.');
-      return;
-    }
-
-    const firebaseUser = auth.currentUser;
-    if (!firebaseUser || !firebaseUser.email) {
-      setError('Active session not found. Please sign in again.');
       return;
     }
 
@@ -85,26 +69,42 @@ function AccountSettingsModal({ isOpen, onClose, currentUser }) {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setSuccess('Password updated successfully. Use your new password next time you sign in.');
+      setStatusMessage('Password updated successfully.');
     } catch (err) {
-      setError(mapPasswordError(err));
+      const code = err?.code || '';
+      if (
+        code === 'auth/wrong-password' ||
+        code === 'auth/invalid-credential'
+      ) {
+        setError('Your current password is incorrect.');
+      } else if (code === 'auth/too-many-requests') {
+        setError('Too many attempts. Wait a moment and try again.');
+      } else {
+        setError(err?.message || 'Could not update password.');
+      }
     } finally {
       setSaving(false);
     }
   };
 
+  const roleLabel =
+    currentUser?.role === 'super_admin'
+      ? 'Super Admin'
+      : currentUser?.role === 'admin'
+      ? 'Caretaker'
+      : 'Resident';
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="account-settings-title"
+      aria-labelledby="ph-account-modal-title"
       onClick={handleClose}
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 1000,
-        background: 'rgba(6, 8, 15, 0.78)',
-        backdropFilter: 'blur(4px)',
+        background: 'rgba(5, 7, 12, 0.78)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -116,9 +116,9 @@ function AccountSettingsModal({ isOpen, onClose, currentUser }) {
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
-          maxWidth: '460px',
-          padding: '1.65rem',
-          position: 'relative',
+          maxWidth: '480px',
+          padding: '1.5rem',
+          border: '1px solid var(--border-gold)',
         }}
       >
         <div
@@ -127,25 +127,16 @@ function AccountSettingsModal({ isOpen, onClose, currentUser }) {
             justifyContent: 'space-between',
             alignItems: 'flex-start',
             gap: '0.75rem',
-            marginBottom: '1rem',
+            marginBottom: '1.15rem',
           }}
         >
           <div>
-            <span
-              style={{
-                display: 'inline-block',
-                fontSize: '0.7rem',
-                fontWeight: 700,
-                letterSpacing: '0.09em',
-                color: 'var(--accent-gold)',
-                marginBottom: '0.25rem',
-              }}
-            >
-              ACCOUNT SETTINGS • SECURITY
-            </span>
+            <div className="ph-role-pill" style={{ marginBottom: '0.35rem' }}>
+              {roleLabel} • Account Security
+            </div>
             <h2
-              id="account-settings-title"
-              style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}
+              id="ph-account-modal-title"
+              style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}
             >
               Profile & Password
             </h2>
@@ -154,173 +145,163 @@ function AccountSettingsModal({ isOpen, onClose, currentUser }) {
           <button
             type="button"
             className="btn-ghost"
-            style={{ padding: '0.35rem 0.65rem', fontSize: '0.8rem' }}
             onClick={handleClose}
-            aria-label="Close account settings"
+            style={{ padding: '0.35rem 0.65rem', fontSize: '0.78rem' }}
           >
             ✕
           </button>
         </div>
 
-        {/* Read-only Profile Summary */}
+        {/* Read-only profile summary */}
         <div
           style={{
-            padding: '0.85rem 1rem',
-            borderRadius: '10px',
-            border: '1px solid var(--border-subtle)',
-            background: 'var(--bg-canvas)',
-            fontSize: '0.82rem',
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: '0.55rem 0.85rem',
-            marginBottom: '1.2rem',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: '0.75rem',
+            padding: '0.9rem 1rem',
+            borderRadius: '10px',
+            background: 'var(--bg-canvas)',
+            border: '1px solid var(--border-subtle)',
+            marginBottom: '1.15rem',
+            fontSize: '0.84rem',
           }}
         >
           <div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
-              FULL NAME
-            </div>
-            <div style={{ fontWeight: 600 }}>{currentUser.name}</div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
-              UNIT / ASSIGNMENT
-            </div>
-            <div style={{ fontWeight: 600, color: 'var(--accent-gold)' }}>
-              {currentUser.unit || 'Management / Desk'}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
-              ROLE
-            </div>
+            <div className="ph-label">NAME</div>
             <div style={{ fontWeight: 600 }}>
-              {ROLE_LABELS[currentUser.role] || currentUser.role}
+              {currentUser?.name || firebaseUser?.displayName || 'User'}
             </div>
           </div>
-
           <div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
-              EMAIL
+            <div className="ph-label">UNIT / DESK</div>
+            <div style={{ fontWeight: 600 }}>
+              {currentUser?.unit || 'Kileleshwa'}
             </div>
-            <div style={{ fontWeight: 600, wordBreak: 'break-all' }}>
-              {currentUser.email}
+          </div>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <div className="ph-label">EMAIL</div>
+            <div style={{ fontWeight: 600, color: 'var(--accent-gold)' }}>
+              {currentUser?.email || firebaseUser?.email || 'Not available'}
             </div>
           </div>
         </div>
 
-        {error && (
-          <div
-            style={{
-              padding: '0.7rem 0.85rem',
-              borderRadius: '8px',
-              border: '1px solid rgba(248, 113, 113, 0.4)',
-              background: 'rgba(239, 68, 68, 0.1)',
-              color: '#FCA5A5',
-              fontSize: '0.8rem',
-              marginBottom: '0.95rem',
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div
-            style={{
-              padding: '0.7rem 0.85rem',
-              borderRadius: '8px',
-              border: '1px solid rgba(52, 211, 153, 0.35)',
-              background: 'rgba(16, 185, 129, 0.1)',
-              color: '#6EE7B7',
-              fontSize: '0.8rem',
-              marginBottom: '0.95rem',
-            }}
-          >
-            {success}
-          </div>
-        )}
-
-        <form
-          onSubmit={handleSubmit}
-          style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
-        >
-          <div>
-            <label className="ph-label" htmlFor="acct-current-pass">
-              CURRENT PASSWORD
-            </label>
-            <input
-              id="acct-current-pass"
-              type="password"
-              className="ph-input"
-              placeholder="Enter current password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="ph-label" htmlFor="acct-new-pass">
-              NEW PASSWORD (MIN 6 CHARS)
-            </label>
-            <input
-              id="acct-new-pass"
-              type="password"
-              className="ph-input"
-              placeholder="Enter new password"
-              minLength={6}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="ph-label" htmlFor="acct-confirm-pass">
-              CONFIRM NEW PASSWORD
-            </label>
-            <input
-              id="acct-confirm-pass"
-              type="password"
-              className="ph-input"
-              placeholder="Re-enter new password"
-              minLength={6}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          <div
+        {hasPasswordProvider ? (
+          <form
+            onSubmit={handlePasswordUpdate}
             style={{
               display: 'flex',
-              justifyContent: 'flex-end',
-              gap: '0.6rem',
-              marginTop: '0.35rem',
+              flexDirection: 'column',
+              gap: '0.85rem',
             }}
           >
-            <button
-              type="button"
-              className="btn-ghost"
-              style={{ padding: '0.55rem 1rem', fontSize: '0.82rem' }}
-              onClick={handleClose}
-              disabled={saving}
+            <div>
+              <label className="ph-label" htmlFor="ph-current-password">
+                CURRENT PASSWORD
+              </label>
+              <input
+                id="ph-current-password"
+                type="password"
+                className="ph-input"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="ph-label" htmlFor="ph-new-password">
+                NEW PASSWORD
+              </label>
+              <input
+                id="ph-new-password"
+                type="password"
+                className="ph-input"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="ph-label" htmlFor="ph-confirm-password">
+                CONFIRM NEW PASSWORD
+              </label>
+              <input
+                id="ph-confirm-password"
+                type="password"
+                className="ph-input"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            {error && (
+              <div style={{ fontSize: '0.82rem', color: '#FCA5A5' }}>
+                {error}
+              </div>
+            )}
+            {statusMessage && (
+              <div style={{ fontSize: '0.82rem', color: '#34D399' }}>
+                {statusMessage}
+              </div>
+            )}
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'flex-end',
+                gap: '0.6rem',
+                marginTop: '0.25rem',
+              }}
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn-gold"
-              style={{ padding: '0.55rem 1.1rem', fontSize: '0.82rem' }}
-              disabled={saving}
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={handleClose}
+                disabled={saving}
+              >
+                Close
+              </button>
+              <button type="submit" className="btn-gold" disabled={saving}>
+                {saving ? 'Updating...' : 'Update Password'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div>
+            <div
+              style={{
+                padding: '0.9rem 1rem',
+                borderRadius: '10px',
+                border: '1px solid var(--border-gold)',
+                background: 'var(--bg-canvas)',
+                fontSize: '0.84rem',
+                lineHeight: 1.55,
+                color: 'var(--text-secondary)',
+                marginBottom: '1rem',
+              }}
             >
-              {saving ? 'Updating...' : 'Update Password'}
-            </button>
+              <strong style={{ color: 'var(--accent-gold)' }}>
+                Managed via Google Sign-In:
+              </strong>{' '}
+              This account does not have an email/password credential in Purple
+              Haze. Manage your password or 2-step verification directly in your
+              Google Account.
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn-gold"
+                onClick={handleClose}
+              >
+                Done
+              </button>
+            </div>
           </div>
-        </form>
+        )}
       </div>
     </div>
   );
