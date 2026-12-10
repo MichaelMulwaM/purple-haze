@@ -439,12 +439,12 @@ svg {
 
 .ph-table {
   width: 100%;
-  min-width: 780px;
+  min-width: 680px;
   border-collapse: collapse;
 }
 
 .ph-table th {
-  padding: 0.72rem 0.65rem;
+  padding: 0.72rem 0.55rem;
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -456,7 +456,7 @@ svg {
 }
 
 .ph-table td {
-  padding: 0.8rem 0.65rem;
+  padding: 0.72rem 0.55rem;
   vertical-align: middle;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -483,18 +483,206 @@ svg {
   max-width: 440px;
 }
 
-/* Personalized Top Workspace Strip */
+/* Persistent Top Utility Bar */
+.ph-top-utility-bar {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.72rem 2rem;
+  background: rgba(9, 11, 16, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+[data-theme="light"] .ph-top-utility-bar {
+  background: rgba(248, 247, 250, 0.92);
+}
+
+.ph-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.ph-breadcrumb-root {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.ph-breadcrumb-sep {
+  color: var(--text-secondary);
+  opacity: 0.5;
+}
+
+.ph-breadcrumb-current {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.ph-top-utility-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.ph-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.75rem;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+}
+
+.ph-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34D399;
+}
+
+.ph-user-chip-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ph-user-chip-role {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  padding-left: 0.35rem;
+  border-left: 1px solid var(--border-subtle);
+}
+
+/* User Pill Dropdown Menu */
+.ph-user-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.ph-user-chip-btn {
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ph-user-chip-btn:hover,
+.ph-user-chip-btn[aria-expanded="true"] {
+  border-color: var(--accent-gold);
+  background: var(--bg-elevated);
+}
+
+.ph-user-chip-caret {
+  font-size: 0.78rem;
+  color: var(--accent-gold);
+  margin-left: 0.15rem;
+  transition: transform 0.15s ease;
+}
+
+.ph-user-dropdown {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  min-width: 225px;
+  padding: 0.4rem;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-gold);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ph-user-dropdown-header {
+  padding: 0.5rem 0.65rem 0.55rem;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 0.2rem;
+}
+
+.ph-user-dropdown-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ph-user-dropdown-email {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-top: 0.1rem;
+  word-break: break-all;
+}
+
+.ph-user-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.ph-user-dropdown-item:hover {
+  background: rgba(212, 175, 55, 0.12);
+  color: var(--accent-gold);
+}
+
+.ph-user-dropdown-hint {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--accent-gold);
+}
+
+.ph-user-dropdown-danger {
+  color: #F87171;
+}
+
+.ph-user-dropdown-danger:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #FCA5A5;
+}
+
+/* Signature Purple-to-Gold Gradient Hero Banner */
 .ph-workspace-topbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
-  padding: 1.1rem 1.35rem;
+  padding: 1.25rem 1.45rem;
   border-radius: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background:
+    linear-gradient(135deg, rgba(109, 40, 217, 0.24) 0%, rgba(19, 17, 28, 0.96) 55%, rgba(212, 175, 55, 0.14) 100%);
+  border: 1px solid var(--border-gold);
   margin-bottom: 1.35rem;
+}
+
+[data-theme="light"] .ph-workspace-topbar {
+  background:
+    linear-gradient(135deg, rgba(124, 58, 237, 0.1) 0%, #FFFFFF 55%, rgba(212, 175, 55, 0.14) 100%);
 }
 
 .ph-workspace-meta {
@@ -626,19 +814,6 @@ svg {
   border-top: 1px solid var(--border-subtle);
 }
 
-.ph-sidebar-user-card {
-  padding: 0.75rem 0.8rem;
-  border-radius: 12px;
-  background: var(--bg-canvas);
-  border: 1px solid var(--border-subtle);
-}
-
-.ph-sidebar-actions-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-
 .ph-portal-main-col {
   flex: 1;
   min-width: 0;
@@ -667,6 +842,10 @@ svg {
 @media (max-width: 900px) {
   .ph-portal-body {
     flex-direction: column;
+  }
+
+  .ph-top-utility-bar {
+    padding: 0.65rem 1rem;
   }
 
   .ph-mobile-topbar {
