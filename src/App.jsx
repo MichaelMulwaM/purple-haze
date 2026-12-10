@@ -39,6 +39,12 @@ const SuperAdminOverviewPage = lazy(() =>
   import('./pages/SuperAdminOverviewPage')
 );
 const SuperAdminLogsPage = lazy(() => import('./pages/SuperAdminLogsPage'));
+const SuperAdminResidentsPage = lazy(() =>
+  import('./pages/SuperAdminResidentsPage')
+);
+const SuperAdminAccessControlPage = lazy(() =>
+  import('./pages/SuperAdminAccessControlPage')
+);
 
 function getCurrentMonthKey() {
   const now = new Date();
@@ -61,7 +67,6 @@ function scrollToTop() {
 const PUSH_DOWN_PX = {
   'how-it-works': 12,
   'visitor-report': 18,
-  'super-directory': -16,
   'contact-footer': 0,
 };
 
@@ -82,7 +87,7 @@ function scrollToSection(targetId) {
 export function App() {
   const [currentView, setCurrentView] = useState('landing');
   const [residentTab, setResidentTab] = useState('requests');
-  const [adminViewMode, setAdminViewMode] = useState('recent8');
+  const [adminViewMode, setAdminViewMode] = useState('queue');
   const [tickets, setTickets] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
@@ -90,12 +95,8 @@ export function App() {
 
   const routeByRole = useCallback((user) => {
     setCurrentUser(user);
-    if (user?.role === 'resident') {
-      setResidentTab('requests');
-    }
-    if (user?.role === 'admin') {
-      setAdminViewMode('recent8');
-    }
+    if (user?.role === 'resident') setResidentTab('requests');
+    if (user?.role === 'admin') setAdminViewMode('queue');
     setCurrentView(getDefaultViewForRole(user?.role));
     scrollToTop();
   }, []);
@@ -197,7 +198,7 @@ export function App() {
       await signOut(auth);
       setCurrentUser(null);
       setResidentTab('requests');
-      setAdminViewMode('recent8');
+      setAdminViewMode('queue');
       setCurrentView('landing');
       scrollToTop();
     } catch (err) {
@@ -408,7 +409,8 @@ export function App() {
       return [
         { id: 'super_overview', label: 'Dashboard & KPIs' },
         { id: 'super_logs', label: 'All Tickets & Logs' },
-        { id: 'super:directory', label: 'Residents & Staff' },
+        { id: 'super_residents', label: 'Residents' },
+        { id: 'super_access', label: 'Access Control' },
         { id: 'contact-footer', label: 'Contact Desk' },
       ];
     }
@@ -459,7 +461,7 @@ export function App() {
         return;
       }
       if (targetId === 'admin:queue') {
-        setAdminViewMode('recent8');
+        setAdminViewMode('queue');
         setCurrentView('admin');
         scrollToTop();
         return;
@@ -468,15 +470,6 @@ export function App() {
         setAdminViewMode('byMonth');
         setCurrentView('admin');
         scrollToTop();
-        return;
-      }
-      if (targetId === 'super:directory') {
-        if (currentView !== 'super_overview') {
-          setCurrentView('super_overview');
-          setTimeout(() => scrollToSection('super-directory'), 60);
-        } else {
-          scrollToSection('super-directory');
-        }
         return;
       }
       if (
@@ -500,12 +493,8 @@ export function App() {
 
   const handleBrandClick = useCallback(() => {
     if (currentUser) {
-      if (currentUser.role === 'resident') {
-        setResidentTab('requests');
-      }
-      if (currentUser.role === 'admin') {
-        setAdminViewMode('recent8');
-      }
+      if (currentUser.role === 'resident') setResidentTab('requests');
+      if (currentUser.role === 'admin') setAdminViewMode('queue');
       setCurrentView(getDefaultViewForRole(currentUser.role));
     } else {
       setCurrentView('landing');
@@ -532,38 +521,19 @@ export function App() {
     [currentUser, currentView, handleSignOut]
   );
 
-  const handleGoToDashboard = useCallback(() => {
-    setCurrentView(getDefaultViewForRole(currentUser?.role));
-    scrollToTop();
-  }, [currentUser?.role]);
-
-  const handleNavigateToPortal = useCallback(() => {
-    setCurrentView('signin');
-    scrollToTop();
-  }, []);
-
-  const handleBackToLanding = useCallback(() => {
-    setCurrentView('landing');
-    scrollToTop();
-  }, []);
-
-  const handleOpenLogs = useCallback(() => {
-    setCurrentView('super_logs');
-    scrollToTop();
-  }, []);
-
-  const handleBackToOverview = useCallback(() => {
-    setCurrentView('super_overview');
-    scrollToTop();
-  }, []);
-
   const renderPageContent = () => {
     if (currentView === 'landing') {
       return (
         <LandingPage
           currentUser={currentUser}
-          onGoToDashboard={handleGoToDashboard}
-          onNavigateToPortal={handleNavigateToPortal}
+          onGoToDashboard={() => {
+            setCurrentView(getDefaultViewForRole(currentUser?.role));
+            scrollToTop();
+          }}
+          onNavigateToPortal={() => {
+            setCurrentView('signin');
+            scrollToTop();
+          }}
           onSubmitVisitorReport={handleVisitorReport}
         />
       );
@@ -588,7 +558,10 @@ export function App() {
           <SignInPage
             onLoginSuccess={routeByRole}
             onRegisterResident={routeByRole}
-            onBackToLanding={handleBackToLanding}
+            onBackToLanding={() => {
+              setCurrentView('landing');
+              scrollToTop();
+            }}
           />
         )}
 
@@ -600,6 +573,7 @@ export function App() {
             onAddFollowUp={handleAddFollowUp}
             activeTab={residentTab}
             onTabChange={setResidentTab}
+            onSignOut={handleSignOut}
           />
         )}
 
@@ -610,25 +584,51 @@ export function App() {
             onUpdateTicket={handleUpdateTicket}
             viewMode={adminViewMode}
             onViewModeChange={setAdminViewMode}
+            onSignOut={handleSignOut}
           />
         )}
 
         {currentView === 'super_overview' && (
           <SuperAdminOverviewPage
+            currentUser={currentUser}
             tickets={tickets}
             accounts={accounts}
-            onCreateAdminAccount={handleCreateAdminAccount}
-            onToggleAccountStatus={handleToggleAccountStatus}
-            onDeleteResidentAccount={handleDeleteResidentAccount}
-            onOpenLogs={handleOpenLogs}
+            onOpenLogs={() => {
+              setCurrentView('super_logs');
+              scrollToTop();
+            }}
+            onSignOut={handleSignOut}
           />
         )}
 
         {currentView === 'super_logs' && (
           <SuperAdminLogsPage
             tickets={tickets}
+            onBackToOverview={() => {
+              setCurrentView('super_overview');
+              scrollToTop();
+            }}
+            onSignOut={handleSignOut}
+          />
+        )}
+
+        {currentView === 'super_residents' && (
+          <SuperAdminResidentsPage
+            tickets={tickets}
             accounts={accounts}
-            onBackToOverview={handleBackToOverview}
+            onToggleAccountStatus={handleToggleAccountStatus}
+            onDeleteResidentAccount={handleDeleteResidentAccount}
+            onSignOut={handleSignOut}
+          />
+        )}
+
+        {currentView === 'super_access' && (
+          <SuperAdminAccessControlPage
+            currentUser={currentUser}
+            accounts={accounts}
+            onCreateAdminAccount={handleCreateAdminAccount}
+            onToggleAccountStatus={handleToggleAccountStatus}
+            onSignOut={handleSignOut}
           />
         )}
       </Suspense>
