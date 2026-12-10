@@ -6,7 +6,13 @@ import { formatTicketTimestamp } from '../utils/formatDate';
 
 const PAGE_SIZE = 8;
 
-const STATUS_OPTIONS = ['Pending', 'In Progress', 'Needs Follow-Up', 'Solved'];
+const STATUS_OPTIONS = [
+  'Pending',
+  'In Progress',
+  'Needs Follow-Up',
+  'Reopened',
+  'Solved',
+];
 
 const MONTH_LABELS = {
   '2026-12': 'December 2026',
@@ -31,7 +37,6 @@ function MaintenanceAdminPage({
   viewMode: controlledViewMode,
   onViewModeChange,
 }) {
-  // 'queue' | 'pending' | 'byMonth'
   const [internalViewMode, setInternalViewMode] = useState('queue');
   const viewMode = controlledViewMode || internalViewMode;
   const setViewMode = (nextMode) => {
@@ -56,6 +61,7 @@ function MaintenanceAdminPage({
   const [noteDraft, setNoteDraft] = useState('');
   const [caretakerCommentDraft, setCaretakerCommentDraft] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const availableMonths = useMemo(
     () => Array.from(new Set(tickets.map((t) => t.monthKey || '2026-12'))),
@@ -106,29 +112,26 @@ function MaintenanceAdminPage({
     return filtered.slice(start, start + PAGE_SIZE);
   }, [filtered, currentPage]);
 
-  const selectedTicket = selectedId
-    ? tickets.find((t) => t.id === selectedId) || null
-    : null;
+  const selectedTicket = useMemo(
+    () => (selectedId ? tickets.find((t) => t.id === selectedId) || null : null),
+    [tickets, selectedId]
+  );
 
   useEffect(() => {
-    if (selectedTicket) {
-      setStatusDraft(selectedTicket.status);
-      setNoteDraft(selectedTicket.caretakerNote || '');
-      setCaretakerCommentDraft('');
-      setSavedNotice('');
-      setShowFullPhoto(false);
-    }
-  }, [selectedTicket]);
-
-  const handleSaveUpdate = (e) => {
-    e.preventDefault();
     if (!selectedTicket) return;
+    setStatusDraft(selectedTicket.status || 'Pending');
+    setNoteDraft(selectedTicket.caretakerNote || '');
+    setCaretakerCommentDraft('');
+    setSavedNotice('');
+    setShowFullPhoto(false);
+  }, [selectedTicket?.id]);
+
+  const handleSaveUpdate = async (e) => {
+    e.preventDefault();
+    if (!selectedTicket || saving) return;
 
     const caretakerName = getCaretakerDisplayName(currentUser);
     const trimmedComment = caretakerCommentDraft.trim();
-    const existingFollowUps = Array.isArray(selectedTicket.followUps)
-      ? selectedTicket.followUps
-      : [];
 
     const updates = {
       status: statusDraft,
@@ -137,30 +140,36 @@ function MaintenanceAdminPage({
     };
 
     if (trimmedComment) {
-      updates.followUps = [
-        ...existingFollowUps,
-        {
-          author: caretakerName,
-          authorRole: 'caretaker',
-          note: trimmedComment,
-          createdAt: new Date().toLocaleDateString('en-KE', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-          }),
-        },
-      ];
+      updates.newFollowUpEntry = {
+        author: caretakerName,
+        authorRole: 'caretaker',
+        note: trimmedComment,
+        createdAt: new Date().toLocaleDateString('en-KE', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
+      };
     }
 
-    if (onUpdateTicket) {
-      onUpdateTicket(selectedTicket.id, updates);
+    setSaving(true);
+    try {
+      if (onUpdateTicket) {
+        await onUpdateTicket(selectedTicket.id, updates);
+      }
+      setCaretakerCommentDraft('');
+      setSavedNotice(
+        trimmedComment
+          ? `Updated ${selectedTicket.id} (${statusDraft}) • Comment logged by ${caretakerName}`
+          : `Updated ${selectedTicket.id} (${statusDraft})`
+      );
+    } catch (err) {
+      setSavedNotice(
+        err?.message || 'Could not save update. Please check permissions.'
+      );
+    } finally {
+      setSaving(false);
     }
-    setCaretakerCommentDraft('');
-    setSavedNotice(
-      trimmedComment
-        ? `Updated ${selectedTicket.id} (${statusDraft}) • Comment logged by ${caretakerName}`
-        : `Updated ${selectedTicket.id} (${statusDraft})`
-    );
   };
 
   if (selectedTicket) {
@@ -671,8 +680,8 @@ function MaintenanceAdminPage({
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn-gold">
-                    ✓ Save Update
+                  <button type="submit" className="btn-gold" disabled={saving}>
+                    {saving ? 'Saving...' : '✓ Save Update'}
                   </button>
                 </div>
 
@@ -694,14 +703,13 @@ function MaintenanceAdminPage({
     (t) => t.status === 'In Progress'
   ).length;
   const followUpCount = tickets.filter(
-    (t) => t.status === 'Needs Follow-Up'
+    (t) => t.status === 'Needs Follow-Up' || t.status === 'Reopened'
   ).length;
   const solvedCount = tickets.filter((t) => t.status === 'Solved').length;
 
   return (
     <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        {/* Personalized Top Workspace Header */}
         <div className="ph-workspace-topbar">
           <div>
             <div className="ph-workspace-meta">
@@ -760,7 +768,6 @@ function MaintenanceAdminPage({
           </div>
         </div>
 
-        {/* 4 Summary Cards */}
         <div className="ph-kpi-grid-4">
           <div
             className="ph-card"
@@ -895,7 +902,6 @@ function MaintenanceAdminPage({
           </div>
         </div>
 
-        {/* Mode Tabs */}
         <div
           style={{
             display: 'flex',
@@ -947,7 +953,6 @@ function MaintenanceAdminPage({
           </span>
         </div>
 
-        {/* Filters */}
         <div
           className="ph-card"
           style={{ padding: '1.15rem', marginBottom: '1.15rem' }}
@@ -1060,7 +1065,6 @@ function MaintenanceAdminPage({
           )}
         </div>
 
-        {/* Paginated Ticket Table (Max 8 items per page) */}
         <div className="ph-card" style={{ padding: '1.15rem' }}>
           <div className="ph-table-wrap">
             <table className="ph-table">
