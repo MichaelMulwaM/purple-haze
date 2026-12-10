@@ -7,7 +7,7 @@ const VISITOR_ZONES = [
   'Gym & Pool',
 ];
 
-const HERO_IMAGE_URL = '/images/purple-haze-hero-4.png';
+const HERO_IMAGE_URL = './images/purple-haze-hero-4.png';
 
 function LandingPage({ onNavigateToPortal, onSubmitVisitorReport }) {
   const [zone, setZone] = useState('Common Areas');
