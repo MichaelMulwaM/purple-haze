@@ -246,6 +246,7 @@ export function App() {
       await setDoc(doc(db, 'tickets', ticketId), newTicket);
     } catch (err) {
       console.error('Failed to submit visitor report:', err);
+      throw err;
     }
   }, []);
 
@@ -274,6 +275,7 @@ export function App() {
       await setDoc(doc(db, 'tickets', ticketId), payload);
     } catch (err) {
       console.error('Failed to create ticket:', err);
+      throw err;
     }
   }, []);
 
@@ -287,9 +289,10 @@ export function App() {
         Boolean(options.reopenTicket) || target?.status === 'Solved';
 
       const updates = {
-        status: 'Needs Follow-Up',
+        status: isReopening ? 'Reopened' : 'Needs Follow-Up',
         followUps: arrayUnion({
           author,
+          authorRole: 'resident',
           note,
           reopened: isReopening,
           createdAt: new Date().toLocaleDateString('en-KE', {
@@ -310,6 +313,7 @@ export function App() {
         await updateDoc(doc(db, 'tickets', docId), updates);
       } catch (err) {
         console.error('Failed to add follow-up:', err);
+        throw err;
       }
     },
     [tickets]
@@ -322,13 +326,21 @@ export function App() {
       );
       const docId = target?.firestoreId || ticketId;
 
+      const { newFollowUpEntry, ...restUpdates } = updates;
+      const payload = {
+        ...restUpdates,
+        updatedTimestamp: serverTimestamp(),
+      };
+
+      if (newFollowUpEntry) {
+        payload.followUps = arrayUnion(newFollowUpEntry);
+      }
+
       try {
-        await updateDoc(doc(db, 'tickets', docId), {
-          ...updates,
-          updatedTimestamp: serverTimestamp(),
-        });
+        await updateDoc(doc(db, 'tickets', docId), payload);
       } catch (err) {
         console.error('Failed to update ticket:', err);
+        throw err;
       }
     },
     [tickets]
