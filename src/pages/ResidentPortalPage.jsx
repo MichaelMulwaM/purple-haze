@@ -1,12 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
+import PaginationControls from '../components/PaginationControls';
+import WorkspaceQuickActions from '../components/WorkspaceQuickActions';
 import {
   buildLocalSafetyPrecaution,
   generateTicketSafetyPrecaution,
   getTicketPrecaution,
 } from '../utils/safetyPrecautions';
 import { formatTicketTimestamp } from '../utils/formatDate';
+
+const PAGE_SIZE = 8;
 
 const ZONES = [
   'Apartment / Unit (Private)',
@@ -31,6 +35,7 @@ function ResidentPortalPage({
   onAddFollowUp,
   activeTab: controlledTab,
   onTabChange,
+  onSignOut,
 }) {
   const [internalTab, setInternalTab] = useState('requests');
   const activeTab = controlledTab || internalTab;
@@ -44,6 +49,7 @@ function ResidentPortalPage({
   const [selectedTicketId, setSelectedTicketId] = useState(null);
   const [statusFilter, setStatusFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Issue submission form state
   const [title, setTitle] = useState('');
@@ -101,6 +107,11 @@ function ResidentPortalPage({
       return matchesStatus && matchesSearch;
     });
   }, [myTickets, statusFilter, searchQuery]);
+
+  const paginatedTickets = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredTickets.slice(start, start + PAGE_SIZE);
+  }, [filteredTickets, currentPage]);
 
   const selectedTicket = useMemo(() => {
     if (!selectedTicketId) return null;
@@ -176,8 +187,11 @@ function ResidentPortalPage({
       setPhotoName('');
       setPhotoUrl('');
       setSelectedTicketId(null);
+      setCurrentPage(1);
       setActiveTab('requests');
-      setSubmittedNotice(`Ticket ${ticketId} submitted and logged for ${draftTicket.unit}.`);
+      setSubmittedNotice(
+        `Ticket ${ticketId} submitted and logged for ${draftTicket.unit}.`
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -207,7 +221,7 @@ function ResidentPortalPage({
   return (
     <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        {/* Personalized Top Workspace Header */}
+        {/* Personalized Top Workspace Header with Light Mode & Sign Out */}
         <div className="ph-workspace-topbar">
           <div>
             <div className="ph-workspace-meta">
@@ -237,15 +251,16 @@ function ResidentPortalPage({
                 color: 'var(--text-secondary)',
               }}
             >
-              Track your apartment requests, review caretaker updates, or log a new maintenance issue.
+              Track your apartment requests, review caretaker updates, or log a
+              new maintenance issue.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <WorkspaceQuickActions onSignOut={onSignOut}>
             <button
               type="button"
               className={activeTab === 'requests' ? 'btn-gold' : 'btn-ghost'}
-              style={{ padding: '0.48rem 0.95rem', fontSize: '0.82rem' }}
+              style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
               onClick={() => {
                 setSelectedTicketId(null);
                 setActiveTab('requests');
@@ -256,7 +271,7 @@ function ResidentPortalPage({
             <button
               type="button"
               className={activeTab === 'report' ? 'btn-gold' : 'btn-ghost'}
-              style={{ padding: '0.48rem 0.95rem', fontSize: '0.82rem' }}
+              style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
               onClick={() => {
                 setSelectedTicketId(null);
                 setFollowUpFeedback('');
@@ -265,7 +280,7 @@ function ResidentPortalPage({
             >
               + Report an Issue
             </button>
-          </div>
+          </WorkspaceQuickActions>
         </div>
 
         {submittedNotice && (
@@ -607,7 +622,9 @@ function ResidentPortalPage({
                   className="btn-gold"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? 'Submitting Ticket...' : 'Submit Maintenance Ticket'}
+                  {isSubmitting
+                    ? 'Submitting Ticket...'
+                    : 'Submit Maintenance Ticket'}
                 </button>
               </div>
             </form>
@@ -868,7 +885,7 @@ function ResidentPortalPage({
             </form>
           </div>
         ) : (
-          /* Requests List */
+          /* Requests List (Paginated at 8 per page) */
           <div className="ph-card" style={{ padding: '1.35rem' }}>
             <div
               style={{
@@ -897,7 +914,8 @@ function ResidentPortalPage({
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  Click any request to view safety guidance, caretaker notes, or post a follow-up.
+                  Click any request to view safety guidance, caretaker notes, or
+                  post a follow-up.
                 </p>
               </div>
 
@@ -919,7 +937,10 @@ function ResidentPortalPage({
                   }}
                   placeholder="Search ticket ID or title..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  }}
                 />
 
                 <select
@@ -930,7 +951,10 @@ function ResidentPortalPage({
                     fontSize: '0.82rem',
                   }}
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
                 >
                   <option value="All">All Statuses</option>
                   <option value="Pending">Pending</option>
@@ -941,7 +965,7 @@ function ResidentPortalPage({
               </div>
             </div>
 
-            {filteredTickets.length === 0 ? (
+            {paginatedTickets.length === 0 ? (
               <div
                 style={{
                   padding: '2rem 1rem',
@@ -962,79 +986,89 @@ function ResidentPortalPage({
                 </button>
               </div>
             ) : (
-              <div className="ph-table-wrap">
-                <table className="ph-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '40px' }}>#</th>
-                      <th>ID</th>
-                      <th>Zone</th>
-                      <th>Issue Summary</th>
-                      <th>Urgency</th>
-                      <th>Status</th>
-                      <th>Logged</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTickets.map((t, index) => (
-                      <tr
-                        key={t.id}
-                        onClick={() => {
-                          setSelectedTicketId(t.id);
-                          setFollowUpFeedback('');
-                        }}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        <td
-                          style={{
-                            fontWeight: 700,
-                            color: 'var(--text-secondary)',
-                            fontSize: '0.8rem',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {index + 1}
-                        </td>
-                        <td
-                          style={{
-                            fontWeight: 700,
-                            color: 'var(--accent-gold)',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          #{t.id}
-                        </td>
-                        <td style={{ whiteSpace: 'nowrap', fontSize: '0.82rem' }}>
-                          {t.zone}
-                        </td>
-                        <td>
-                          <div className="ph-table-summary-title">
-                            {t.title}
-                          </div>
-                          <div className="ph-table-summary-sub">
-                            {t.description}
-                          </div>
-                        </td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <UrgencyBadge urgency={t.urgency} />
-                        </td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <StatusBadge status={t.status} />
-                        </td>
-                        <td
-                          style={{
-                            color: 'var(--text-secondary)',
-                            whiteSpace: 'nowrap',
-                            fontSize: '0.78rem',
-                          }}
-                        >
-                          {formatTicketTimestamp(t)}
-                        </td>
+              <>
+                <div className="ph-table-wrap">
+                  <table className="ph-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: '40px' }}>#</th>
+                        <th>ID</th>
+                        <th>Zone</th>
+                        <th>Issue Summary</th>
+                        <th>Urgency</th>
+                        <th>Status</th>
+                        <th>Logged</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {paginatedTickets.map((t, index) => (
+                        <tr
+                          key={t.id}
+                          onClick={() => {
+                            setSelectedTicketId(t.id);
+                            setFollowUpFeedback('');
+                          }}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <td
+                            style={{
+                              fontWeight: 700,
+                              color: 'var(--text-secondary)',
+                              fontSize: '0.8rem',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {(currentPage - 1) * PAGE_SIZE + index + 1}
+                          </td>
+                          <td
+                            style={{
+                              fontWeight: 700,
+                              color: 'var(--accent-gold)',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            #{t.id}
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap', fontSize: '0.82rem' }}>
+                            {t.zone}
+                          </td>
+                          <td>
+                            <div className="ph-table-summary-title">
+                              {t.title}
+                            </div>
+                            <div className="ph-table-summary-sub">
+                              {t.description}
+                            </div>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <UrgencyBadge urgency={t.urgency} />
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <StatusBadge status={t.status} />
+                          </td>
+                          <td
+                            style={{
+                              color: 'var(--text-secondary)',
+                              whiteSpace: 'nowrap',
+                              fontSize: '0.78rem',
+                            }}
+                          >
+                            {formatTicketTimestamp(t)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <PaginationControls
+                  currentPage={currentPage}
+                  totalItems={filteredTickets.length}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setCurrentPage}
+                  itemLabel="tickets"
+                />
+              </>
             )}
           </div>
         )}
