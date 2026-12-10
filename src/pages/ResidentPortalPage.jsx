@@ -219,413 +219,449 @@ function ResidentPortalPage({
   return (
     <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        {/* Personalized Top Workspace Header */}
-        <div className="ph-workspace-topbar">
-          <div>
-            <div className="ph-workspace-meta">
-              <span className="ph-role-pill">
-                Resident Portal • {currentUser?.unit || 'Apt B-402'}
-              </span>
-              <span
-                style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}
-              >
-                {currentUser?.phone || '+254 712 345 678'}
-              </span>
-            </div>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: 'clamp(1.35rem, 2.6vw, 1.7rem)',
-                fontWeight: 700,
-                letterSpacing: '-0.02em',
-              }}
-            >
-              Welcome back, {currentUser?.name || 'Resident'}
-            </h1>
-            <p
-              style={{
-                margin: '0.2rem 0 0',
-                fontSize: '0.84rem',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              Track your apartment requests, review caretaker updates, or log a
-              new maintenance issue.
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className={activeTab === 'requests' ? 'btn-gold' : 'btn-ghost'}
-              style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
-              onClick={() => {
-                setSelectedTicketId(null);
-                setActiveTab('requests');
-              }}
-            >
-              My Requests ({counts.total})
-            </button>
-            <button
-              type="button"
-              className={activeTab === 'report' ? 'btn-gold' : 'btn-ghost'}
-              style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
-              onClick={() => {
-                setSelectedTicketId(null);
-                setFollowUpFeedback('');
-                setActiveTab('report');
-              }}
-            >
-              + Report an Issue
-            </button>
-          </div>
-        </div>
-
-        {submittedNotice && (
-          <div
-            style={{
-              padding: '0.8rem 1rem',
-              borderRadius: '10px',
-              border: '1px solid rgba(52, 211, 153, 0.35)',
-              background: 'rgba(16, 185, 129, 0.1)',
-              color: '#34D399',
-              fontSize: '0.84rem',
-              fontWeight: 600,
-              marginBottom: '1.25rem',
-            }}
-          >
-            {submittedNotice}
-          </div>
-        )}
-
-        {/* 4 Summary Cards */}
-        <div className="ph-kpi-grid-4">
-          <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              MY TICKETS
-            </div>
-            <div
-              style={{
-                fontSize: '1.75rem',
-                fontWeight: 800,
-                marginTop: '0.2rem',
-              }}
-            >
-              {counts.total}{' '}
-              <span
-                style={{
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                TOTAL
-              </span>
-            </div>
-          </div>
-
-          <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              PENDING
-            </div>
-            <div
-              style={{
-                fontSize: '1.75rem',
-                fontWeight: 800,
-                marginTop: '0.2rem',
-                color: 'var(--accent-gold)',
-              }}
-            >
-              {counts.pending}{' '}
-              <span
-                style={{
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                QUEUED
-              </span>
-            </div>
-          </div>
-
-          <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              IN PROGRESS / FOLLOW-UP
-            </div>
-            <div
-              style={{
-                fontSize: '1.75rem',
-                fontWeight: 800,
-                marginTop: '0.2rem',
-              }}
-            >
-              {counts.inProgress + counts.followUp}{' '}
-              <span
-                style={{
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                ACTIVE
-              </span>
-            </div>
-          </div>
-
-          <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              SOLVED
-            </div>
-            <div
-              style={{
-                fontSize: '1.75rem',
-                fontWeight: 800,
-                marginTop: '0.2rem',
-              }}
-            >
-              {counts.solved}{' '}
-              <span
-                style={{
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                COMPLETED
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Report Issue Tab */}
-        {activeTab === 'report' ? (
-          <div
-            className="ph-card"
-            style={{ padding: '1.6rem', maxWidth: '820px' }}
-          >
-            <div style={{ marginBottom: '1.25rem' }}>
-              <span className="ph-eyebrow" style={{ marginBottom: '0.5rem' }}>
-                NEW MAINTENANCE REQUEST
-              </span>
-              <h2
-                style={{
-                  margin: '0 0 0.25rem',
-                  fontSize: '1.25rem',
-                  fontWeight: 700,
-                }}
-              >
-                Submit a Maintenance Ticket
-              </h2>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: '0.84rem',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                Logged directly under{' '}
-                <strong style={{ color: 'var(--text-primary)' }}>
-                  {currentUser?.name || 'Resident'}
-                </strong>{' '}
-                ({currentUser?.unit || 'Apt B-402'}).
-              </p>
-            </div>
-
-            <form
-              onSubmit={handleCreateSubmit}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '1rem',
-              }}
-            >
+        {activeTab !== 'report' && (
+          <>
+            {/* Personalized Top Workspace Header */}
+            <div className="ph-workspace-topbar">
               <div>
-                <label className="ph-label" htmlFor="res-title">
-                  ISSUE TITLE
-                </label>
-                <input
-                  id="res-title"
-                  type="text"
-                  className="ph-input"
-                  placeholder="e.g., Bedroom door handle latch sticking"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                  gap: '0.85rem',
-                }}
-              >
-                <div>
-                  <label className="ph-label" htmlFor="res-zone">
-                    PROPERTY ZONE
-                  </label>
-                  <select
-                    id="res-zone"
-                    className="ph-input"
-                    value={zone}
-                    onChange={(e) => setZone(e.target.value)}
-                  >
-                    {ZONES.map((z) => (
-                      <option key={z} value={z}>
-                        {z}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="ph-label" htmlFor="res-urgency">
-                    URGENCY LEVEL
-                  </label>
-                  <select
-                    id="res-urgency"
-                    className="ph-input"
-                    value={urgency}
-                    onChange={(e) => setUrgency(e.target.value)}
-                  >
-                    {URGENCIES.map((u) => (
-                      <option key={u} value={u}>
-                        {u}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="ph-label" htmlFor="res-phone">
-                    CONTACT PHONE
-                  </label>
-                  <input
-                    id="res-phone"
-                    type="tel"
-                    className="ph-input"
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="ph-label" htmlFor="res-description">
-                  DETAILED DESCRIPTION
-                </label>
-                <textarea
-                  id="res-description"
-                  rows={4}
-                  className="ph-input"
-                  placeholder="Describe the exact problem, location inside the unit, and when it started..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="ph-label" htmlFor="res-photo">
-                  PHOTO ATTACHMENT (OPTIONAL)
-                </label>
-                <input
-                  id="res-photo"
-                  type="file"
-                  accept="image/*"
-                  className="ph-input"
-                  onChange={handlePhotoChange}
-                />
-                {photoName && (
-                  <div
+                <div className="ph-workspace-meta">
+                  <span className="ph-role-pill">
+                    Resident Portal • {currentUser?.unit || 'Apt B-402'}
+                  </span>
+                  <span
                     style={{
                       fontSize: '0.78rem',
-                      color: 'var(--accent-gold)',
-                      marginTop: '0.35rem',
+                      color: 'var(--text-secondary)',
                     }}
                   >
-                    Selected: {photoName}
-                  </div>
-                )}
-              </div>
-
-              {description.trim().length > 5 && (
-                <div
+                    {currentUser?.phone || '+254 712 345 678'}
+                  </span>
+                </div>
+                <h1
                   style={{
-                    padding: '0.85rem 1rem',
-                    borderRadius: '10px',
-                    background: 'var(--bg-canvas)',
-                    border: '1px solid var(--border-gold)',
-                    fontSize: '0.82rem',
+                    margin: 0,
+                    fontSize: 'clamp(1.35rem, 2.6vw, 1.7rem)',
+                    fontWeight: 700,
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  Welcome back, {currentUser?.name || 'Resident'}
+                </h1>
+                <p
+                  style={{
+                    margin: '0.2rem 0 0',
+                    fontSize: '0.84rem',
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  <strong style={{ color: 'var(--accent-gold)' }}>
-                    Immediate Safety Precaution:
-                  </strong>{' '}
-                  {buildLocalSafetyPrecaution({
-                    title,
-                    description,
-                    zone,
-                    urgency,
-                  })}
-                </div>
-              )}
+                  Track your apartment requests, review caretaker updates, or
+                  log a new maintenance issue.
+                </p>
+              </div>
 
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: '0.65rem',
-                  flexWrap: 'wrap',
-                  marginTop: '0.25rem',
-                }}
-              >
+              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className={
+                    activeTab === 'requests' ? 'btn-gold' : 'btn-ghost'
+                  }
+                  style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
+                  onClick={() => {
+                    setSelectedTicketId(null);
+                    setActiveTab('requests');
+                  }}
+                >
+                  My Requests ({counts.total})
+                </button>
                 <button
                   type="button"
                   className="btn-ghost"
-                  onClick={() => setActiveTab('requests')}
+                  style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
+                  onClick={() => {
+                    setSelectedTicketId(null);
+                    setFollowUpFeedback('');
+                    setActiveTab('report');
+                  }}
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn-gold"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting
-                    ? 'Submitting Ticket...'
-                    : 'Submit Maintenance Ticket'}
+                  + Report an Issue
                 </button>
               </div>
-            </form>
+            </div>
+
+            {submittedNotice && (
+              <div
+                style={{
+                  padding: '0.8rem 1rem',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(52, 211, 153, 0.35)',
+                  background: 'rgba(16, 185, 129, 0.1)',
+                  color: '#34D399',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  marginBottom: '1.25rem',
+                }}
+              >
+                {submittedNotice}
+              </div>
+            )}
+
+            {/* 4 Summary Cards */}
+            <div className="ph-kpi-grid-4">
+              <div className="ph-card" style={{ padding: '1.15rem' }}>
+                <div
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  MY TICKETS
+                </div>
+                <div
+                  style={{
+                    fontSize: '1.75rem',
+                    fontWeight: 800,
+                    marginTop: '0.2rem',
+                  }}
+                >
+                  {counts.total}{' '}
+                  <span
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    TOTAL
+                  </span>
+                </div>
+              </div>
+
+              <div className="ph-card" style={{ padding: '1.15rem' }}>
+                <div
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  PENDING
+                </div>
+                <div
+                  style={{
+                    fontSize: '1.75rem',
+                    fontWeight: 800,
+                    marginTop: '0.2rem',
+                    color: 'var(--accent-gold)',
+                  }}
+                >
+                  {counts.pending}{' '}
+                  <span
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    QUEUED
+                  </span>
+                </div>
+              </div>
+
+              <div className="ph-card" style={{ padding: '1.15rem' }}>
+                <div
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  IN PROGRESS / FOLLOW-UP
+                </div>
+                <div
+                  style={{
+                    fontSize: '1.75rem',
+                    fontWeight: 800,
+                    marginTop: '0.2rem',
+                  }}
+                >
+                  {counts.inProgress + counts.followUp}{' '}
+                  <span
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    ACTIVE
+                  </span>
+                </div>
+              </div>
+
+              <div className="ph-card" style={{ padding: '1.15rem' }}>
+                <div
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  SOLVED
+                </div>
+                <div
+                  style={{
+                    fontSize: '1.75rem',
+                    fontWeight: 800,
+                    marginTop: '0.2rem',
+                  }}
+                >
+                  {counts.solved}{' '}
+                  <span
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    COMPLETED
+                  </span>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Report Issue Tab */}
+        {activeTab === 'report' ? (
+          <div style={{ maxWidth: '820px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                marginBottom: '1.1rem',
+              }}
+            >
+              <div>
+                <div className="ph-role-pill" style={{ marginBottom: '0.35rem' }}>
+                  {currentUser?.unit || 'Apt B-402'} • New Request
+                </div>
+                <h1 style={{ margin: 0, fontSize: '1.45rem', fontWeight: 800 }}>
+                  Report a Maintenance Issue
+                </h1>
+              </div>
+
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => setActiveTab('requests')}
+              >
+                ← Back to My Tickets
+              </button>
+            </div>
+
+            <div className="ph-card" style={{ padding: '1.6rem' }}>
+              <div style={{ marginBottom: '1.25rem' }}>
+                <span className="ph-eyebrow" style={{ marginBottom: '0.5rem' }}>
+                  NEW MAINTENANCE REQUEST
+                </span>
+                <h2
+                  style={{
+                    margin: '0 0 0.25rem',
+                    fontSize: '1.25rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  Submit a Maintenance Ticket
+                </h2>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '0.84rem',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  Logged directly under{' '}
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    {currentUser?.name || 'Resident'}
+                  </strong>{' '}
+                  ({currentUser?.unit || 'Apt B-402'}).
+                </p>
+              </div>
+
+              <form
+                onSubmit={handleCreateSubmit}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '1rem',
+                }}
+              >
+                <div>
+                  <label className="ph-label" htmlFor="res-title">
+                    ISSUE TITLE
+                  </label>
+                  <input
+                    id="res-title"
+                    type="text"
+                    className="ph-input"
+                    placeholder="e.g., Bedroom door handle latch sticking"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                    gap: '0.85rem',
+                  }}
+                >
+                  <div>
+                    <label className="ph-label" htmlFor="res-zone">
+                      PROPERTY ZONE
+                    </label>
+                    <select
+                      id="res-zone"
+                      className="ph-input"
+                      value={zone}
+                      onChange={(e) => setZone(e.target.value)}
+                    >
+                      {ZONES.map((z) => (
+                        <option key={z} value={z}>
+                          {z}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="ph-label" htmlFor="res-urgency">
+                      URGENCY LEVEL
+                    </label>
+                    <select
+                      id="res-urgency"
+                      className="ph-input"
+                      value={urgency}
+                      onChange={(e) => setUrgency(e.target.value)}
+                    >
+                      {URGENCIES.map((u) => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="ph-label" htmlFor="res-phone">
+                      CONTACT PHONE
+                    </label>
+                    <input
+                      id="res-phone"
+                      type="tel"
+                      className="ph-input"
+                      value={contactPhone}
+                      onChange={(e) => setContactPhone(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="ph-label" htmlFor="res-description">
+                    DETAILED DESCRIPTION
+                  </label>
+                  <textarea
+                    id="res-description"
+                    rows={4}
+                    className="ph-input"
+                    placeholder="Describe the exact problem, location inside the unit, and when it started..."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="ph-label" htmlFor="res-photo">
+                    PHOTO ATTACHMENT (OPTIONAL)
+                  </label>
+                  <input
+                    id="res-photo"
+                    type="file"
+                    accept="image/*"
+                    className="ph-input"
+                    onChange={handlePhotoChange}
+                  />
+                  {photoName && (
+                    <div
+                      style={{
+                        fontSize: '0.78rem',
+                        color: 'var(--accent-gold)',
+                        marginTop: '0.35rem',
+                      }}
+                    >
+                      Selected: {photoName}
+                    </div>
+                  )}
+                </div>
+
+                {description.trim().length > 5 && (
+                  <div
+                    style={{
+                      padding: '0.85rem 1rem',
+                      borderRadius: '10px',
+                      background: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-gold)',
+                      fontSize: '0.82rem',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <strong style={{ color: 'var(--accent-gold)' }}>
+                      Immediate Safety Precaution:
+                    </strong>{' '}
+                    {buildLocalSafetyPrecaution({
+                      title,
+                      description,
+                      zone,
+                      urgency,
+                    })}
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: '0.65rem',
+                    flexWrap: 'wrap',
+                    marginTop: '0.25rem',
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => setActiveTab('requests')}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-gold"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting
+                      ? 'Submitting Ticket...'
+                      : 'Submit Maintenance Ticket'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         ) : selectedTicket ? (
           /* Ticket Detail & Follow-Up / Reopen View */
