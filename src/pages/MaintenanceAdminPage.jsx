@@ -25,9 +25,19 @@ function MaintenanceAdminPage({
   currentUser = null,
   tickets = [],
   onUpdateTicket,
+  viewMode: controlledViewMode,
+  onViewModeChange,
 }) {
   // 'recent8' | 'pending8' | 'pendingAll' | 'byMonth'
-  const [viewMode, setViewMode] = useState('recent8');
+  const [internalViewMode, setInternalViewMode] = useState('recent8');
+  const viewMode = controlledViewMode || internalViewMode;
+  const setViewMode = (nextMode) => {
+    setInternalViewMode(nextMode);
+    if (onViewModeChange) {
+      onViewModeChange(nextMode);
+    }
+  };
+
   const [monthFilter, setMonthFilter] = useState('All');
   const [sourceFilter, setSourceFilter] = useState('All'); // 'All' | 'Resident' | 'Visitor'
   const [zoneFilter, setZoneFilter] = useState('All');
@@ -60,8 +70,8 @@ function MaintenanceAdminPage({
     const q = search.trim().toLowerCase();
     const matchesSearch =
       !q ||
-      t.title.toLowerCase().includes(q) ||
-      t.id.toLowerCase().includes(q) ||
+      (t.title || '').toLowerCase().includes(q) ||
+      (t.id || '').toLowerCase().includes(q) ||
       (t.unit && t.unit.toLowerCase().includes(q));
     return (
       matchesMonth &&
@@ -644,25 +654,11 @@ function MaintenanceAdminPage({
   const solvedCount = tickets.filter((t) => t.status === 'Solved').length;
 
   const renderTicketRows = (rows) => (
-    <div style={{ overflowX: 'auto' }}>
-      <table
-        className="ph-table"
-        style={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          textAlign: 'left',
-        }}
-      >
+    <div className="ph-table-wrap">
+      <table className="ph-table">
         <thead>
-          <tr
-            style={{
-              borderBottom: '1px solid var(--border-subtle)',
-              color: 'var(--text-secondary)',
-              fontSize: '0.72rem',
-              textTransform: 'uppercase',
-            }}
-          >
-            <th style={{ width: '42px' }}>#</th>
+          <tr>
+            <th style={{ width: '40px' }}>#</th>
             <th>ID</th>
             <th>Zone / Unit</th>
             <th>Source</th>
@@ -695,10 +691,7 @@ function MaintenanceAdminPage({
                 <tr
                   key={t.id}
                   onClick={() => setSelectedId(t.id)}
-                  style={{
-                    borderBottom: '1px solid var(--border-subtle)',
-                    cursor: 'pointer',
-                  }}
+                  style={{ cursor: 'pointer' }}
                 >
                   <td
                     style={{
@@ -754,7 +747,7 @@ function MaintenanceAdminPage({
                     </span>
                   </td>
                   <td>
-                    <div style={{ fontWeight: 600 }}>
+                    <div className="ph-table-summary-title">
                       {t.title}{' '}
                       {(t.photoUrl || t.photoName) && (
                         <span
@@ -780,23 +773,17 @@ function MaintenanceAdminPage({
                         </span>
                       )}
                     </div>
-                    <div
-                      style={{
-                        fontSize: '0.76rem',
-                        color: 'var(--text-secondary)',
-                        marginTop: '0.15rem',
-                      }}
-                    >
+                    <div className="ph-table-summary-sub">
                       {t.zone}
                       {latestNote
                         ? ` • ${latestPrefix}: “${latestNote.note}”`
                         : ''}
                     </div>
                   </td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     <UrgencyBadge urgency={t.urgency} />
                   </td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     <StatusBadge status={t.status} />
                   </td>
                   <td
@@ -818,63 +805,66 @@ function MaintenanceAdminPage({
   );
 
   return (
-    <section style={{ padding: '1.75rem 0 3rem' }}>
+    <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '1rem',
-            marginBottom: '1.4rem',
-          }}
-        >
+        {/* Personalized Top Workspace Header */}
+        <div className="ph-workspace-topbar">
           <div>
-            <span className="ph-eyebrow" style={{ marginBottom: '0.3rem' }}>
-              FACILITY & UNIT MANAGEMENT • KILELESHWA
-            </span>
+            <div className="ph-workspace-meta">
+              <span className="ph-role-pill">Caretaker Desk • Kileleshwa</span>
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                {pendingCount} pending • {followUpCount} follow-up
+              </span>
+            </div>
             <h1
               style={{
                 margin: 0,
-                fontSize: 'clamp(1.4rem, 3vw, 1.75rem)',
+                fontSize: 'clamp(1.35rem, 2.6vw, 1.7rem)',
                 fontWeight: 700,
                 letterSpacing: '-0.02em',
               }}
             >
-              Maintenance Admin Console
+              Welcome back, {getCaretakerDisplayName(currentUser)}
             </h1>
             <p
               style={{
-                margin: '0.25rem 0 0',
-                fontSize: '0.88rem',
+                margin: '0.2rem 0 0',
+                fontSize: '0.84rem',
                 color: 'var(--text-secondary)',
               }}
             >
-              {currentUser ? (
-                <>
-                  Signed in as{' '}
-                  <strong style={{ color: 'var(--text-primary)' }}>
-                    {currentUser.name || currentUser.email}
-                  </strong>{' '}
-                  — Caretaker — prioritize pending issues, manage recent repairs, and inspect full ticket details.
-                </>
-              ) : (
-                'Prioritize pending issues, manage recent repairs, and inspect full ticket details.'
-              )}
+              Prioritize pending issues, update repair statuses, and inspect full ticket details.
             </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn-ghost"
+              style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
+              onClick={() => {
+                setStatusFilter('Pending');
+                setViewMode('pending8');
+              }}
+            >
+              Pending Queue ({pendingCount})
+            </button>
+            <button
+              type="button"
+              className="btn-gold"
+              style={{ padding: '0.48rem 0.95rem', fontSize: '0.8rem' }}
+              onClick={() => {
+                setStatusFilter('All');
+                setViewMode('byMonth');
+              }}
+            >
+              All Tickets ({tickets.length})
+            </button>
           </div>
         </div>
 
-        {/* 4 Summary Cards */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-            gap: '1rem',
-            marginBottom: '1.4rem',
-          }}
-        >
+        {/* 4 Summary Cards (Single Row on Desktop) */}
+        <div className="ph-kpi-grid-4">
           <div
             className="ph-card"
             onClick={() => {
@@ -882,9 +872,9 @@ function MaintenanceAdminPage({
               setViewMode('pending8');
             }}
             style={{
-              padding: '1.2rem',
+              padding: '1.15rem',
               cursor: 'pointer',
-              borderColor: isPendingMode ? 'rgba(212, 175, 55, 0.5)' : undefined,
+              borderColor: isPendingMode ? 'var(--border-gold)' : undefined,
             }}
           >
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
@@ -892,57 +882,57 @@ function MaintenanceAdminPage({
             </div>
             <div
               style={{
-                fontSize: '1.8rem',
+                fontSize: '1.75rem',
                 fontWeight: 800,
                 color: 'var(--accent-gold)',
                 marginTop: '0.2rem',
               }}
             >
               {pendingCount}{' '}
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 TICKETS
               </span>
             </div>
           </div>
 
-          <div className="ph-card" style={{ padding: '1.2rem' }}>
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
               IN PROGRESS
             </div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '0.2rem' }}>
+            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
               {inProgressCount}{' '}
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 ACTIVE
               </span>
             </div>
           </div>
 
-          <div className="ph-card" style={{ padding: '1.2rem' }}>
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
               NEEDS FOLLOW-UP
             </div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '0.2rem' }}>
+            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
               {followUpCount}{' '}
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 BLOCKED
               </span>
             </div>
           </div>
 
-          <div className="ph-card" style={{ padding: '1.2rem' }}>
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
               SOLVED
             </div>
-            <div style={{ fontSize: '1.8rem', fontWeight: 800, marginTop: '0.2rem' }}>
+            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
               {solvedCount}{' '}
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 CLOSED
               </span>
             </div>
           </div>
         </div>
 
-        {/* Mode Tabs: 8 Recent Tickets | All Pending Tickets | All Tickets by Month */}
+        {/* Mode Tabs */}
         <div
           style={{
             display: 'flex',
@@ -950,14 +940,14 @@ function MaintenanceAdminPage({
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: '0.6rem',
-            marginBottom: '1.1rem',
+            marginBottom: '1rem',
           }}
         >
-          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
             <button
               type="button"
               className={viewMode === 'recent8' ? 'btn-gold' : 'btn-ghost'}
-              style={{ padding: '0.5rem 1rem', fontSize: '0.82rem' }}
+              style={{ padding: '0.48rem 0.95rem', fontSize: '0.82rem' }}
               onClick={() => {
                 setViewMode('recent8');
                 setStatusFilter('All');
@@ -968,7 +958,7 @@ function MaintenanceAdminPage({
             <button
               type="button"
               className={isPendingMode ? 'btn-gold' : 'btn-ghost'}
-              style={{ padding: '0.5rem 1rem', fontSize: '0.82rem' }}
+              style={{ padding: '0.48rem 0.95rem', fontSize: '0.82rem' }}
               onClick={() => {
                 setStatusFilter('Pending');
                 setViewMode('pending8');
@@ -979,7 +969,7 @@ function MaintenanceAdminPage({
             <button
               type="button"
               className={viewMode === 'byMonth' ? 'btn-gold' : 'btn-ghost'}
-              style={{ padding: '0.5rem 1rem', fontSize: '0.82rem' }}
+              style={{ padding: '0.48rem 0.95rem', fontSize: '0.82rem' }}
               onClick={() => {
                 if (isPendingMode) setStatusFilter('All');
                 setViewMode('byMonth');
@@ -999,8 +989,8 @@ function MaintenanceAdminPage({
         </div>
 
         {/* Filters */}
-        <div className="ph-card" style={{ padding: '1.25rem', marginBottom: '1.15rem' }}>
-          <div className="ph-filter-grid">
+        <div className="ph-card" style={{ padding: '1.15rem', marginBottom: '1.15rem' }}>
+          <div className="ph-filter-grid-4">
             <input
               type="text"
               className="ph-input"
@@ -1054,7 +1044,14 @@ function MaintenanceAdminPage({
           </div>
 
           {viewMode === 'byMonth' && (
-            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: '0.45rem',
+                flexWrap: 'wrap',
+                marginTop: '0.85rem',
+              }}
+            >
               <button
                 type="button"
                 className={monthFilter === 'All' ? 'btn-gold' : 'btn-ghost'}
@@ -1081,7 +1078,7 @@ function MaintenanceAdminPage({
         {/* Queue Content */}
         {viewMode !== 'byMonth' ? (
           <>
-            <div className="ph-card" style={{ padding: '1.25rem' }}>
+            <div className="ph-card" style={{ padding: '1.15rem' }}>
               {renderTicketRows(displayedTickets)}
             </div>
 
@@ -1099,7 +1096,8 @@ function MaintenanceAdminPage({
                 }}
               >
                 <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                  Showing the most recent <strong style={{ color: 'var(--text-primary)' }}>8</strong>{' '}
+                  Showing the most recent{' '}
+                  <strong style={{ color: 'var(--text-primary)' }}>8</strong>{' '}
                   {isPendingMode ? 'pending ' : ''}tickets.{' '}
                   <strong style={{ color: 'var(--accent-gold)' }}>
                     {filtered.length - 8} more
@@ -1123,13 +1121,16 @@ function MaintenanceAdminPage({
             )}
           </>
         ) : Object.keys(groupedByMonth).length === 0 ? (
-          <div className="ph-card" style={{ padding: '1.5rem', color: 'var(--text-secondary)' }}>
+          <div
+            className="ph-card"
+            style={{ padding: '1.5rem', color: 'var(--text-secondary)' }}
+          >
             No tickets found for the selected month/filters.
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             {Object.entries(groupedByMonth).map(([monthKey, monthTickets]) => (
-              <div key={monthKey} className="ph-card" style={{ padding: '1.25rem' }}>
+              <div key={monthKey} className="ph-card" style={{ padding: '1.15rem' }}>
                 <div
                   style={{
                     display: 'flex',
