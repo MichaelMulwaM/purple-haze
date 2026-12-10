@@ -28,6 +28,8 @@ import { auth, secondaryAuth, db } from './firebase/config';
 import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
+import WorkspaceTopBar from './components/WorkspaceTopBar';
+import AccountSettingsModal from './components/AccountSettingsModal';
 import Footer from './components/Footer';
 import LandingPage from './pages/LandingPage';
 import './styles/theme.css';
@@ -92,6 +94,7 @@ export function App() {
   const [accounts, setAccounts] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
+  const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
 
   const routeByRole = useCallback((user) => {
     setCurrentUser(user);
@@ -196,6 +199,7 @@ export function App() {
   const handleSignOut = useCallback(async () => {
     try {
       await signOut(auth);
+      setAccountSettingsOpen(false);
       setCurrentUser(null);
       setResidentTab('requests');
       setAdminViewMode('queue');
@@ -573,7 +577,6 @@ export function App() {
             onAddFollowUp={handleAddFollowUp}
             activeTab={residentTab}
             onTabChange={setResidentTab}
-            onSignOut={handleSignOut}
           />
         )}
 
@@ -584,7 +587,6 @@ export function App() {
             onUpdateTicket={handleUpdateTicket}
             viewMode={adminViewMode}
             onViewModeChange={setAdminViewMode}
-            onSignOut={handleSignOut}
           />
         )}
 
@@ -597,7 +599,6 @@ export function App() {
               setCurrentView('super_logs');
               scrollToTop();
             }}
-            onSignOut={handleSignOut}
           />
         )}
 
@@ -608,7 +609,6 @@ export function App() {
               setCurrentView('super_overview');
               scrollToTop();
             }}
-            onSignOut={handleSignOut}
           />
         )}
 
@@ -618,7 +618,6 @@ export function App() {
             accounts={accounts}
             onToggleAccountStatus={handleToggleAccountStatus}
             onDeleteResidentAccount={handleDeleteResidentAccount}
-            onSignOut={handleSignOut}
           />
         )}
 
@@ -628,7 +627,6 @@ export function App() {
             accounts={accounts}
             onCreateAdminAccount={handleCreateAdminAccount}
             onToggleAccountStatus={handleToggleAccountStatus}
-            onSignOut={handleSignOut}
           />
         )}
       </Suspense>
@@ -653,26 +651,40 @@ export function App() {
           Restoring Purple Haze session...
         </div>
       ) : isSignedInPortal ? (
-        <div className="ph-portal-shell">
-          <div className="ph-portal-body">
-            <Sidebar
-              currentView={activeSidebarId}
-              onNavigate={handleNavClick}
-              onBrandClick={handleBrandClick}
-              navItems={navItems}
-              portalTag="KILELESHWA • NAIROBI"
-              currentUser={currentUser}
-              onSignOut={handleSignOut}
-            />
+        <>
+          <div className="ph-portal-shell">
+            <div className="ph-portal-body">
+              <Sidebar
+                currentView={activeSidebarId}
+                onNavigate={handleNavClick}
+                onBrandClick={handleBrandClick}
+                navItems={navItems}
+                portalTag="KILELESHWA • NAIROBI"
+                currentUser={currentUser}
+              />
 
-            <div className="ph-portal-main-col">
-              <main className="ph-portal-content">{renderPageContent()}</main>
-              <div id="contact-footer">
-                <Footer />
+              <div className="ph-portal-main-col">
+                <WorkspaceTopBar
+                  currentUser={currentUser}
+                  activeView={activeSidebarId}
+                  onSignOut={handleSignOut}
+                  onOpenAccountSettings={() => setAccountSettingsOpen(true)}
+                />
+                <main className="ph-portal-content">{renderPageContent()}</main>
+                <div id="contact-footer">
+                  <Footer />
+                </div>
               </div>
             </div>
           </div>
-        </div>
+
+          {accountSettingsOpen && (
+            <AccountSettingsModal
+              currentUser={currentUser}
+              onClose={() => setAccountSettingsOpen(false)}
+            />
+          )}
+        </>
       ) : (
         <div className="ph-app">
           <Navbar
