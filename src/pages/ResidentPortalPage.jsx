@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
 import PaginationControls from '../components/PaginationControls';
+import { compressImageToDataUrl } from '../utils/imageCompression';
 import {
   buildLocalSafetyPrecaution,
   generateTicketSafetyPrecaution,
@@ -65,6 +66,7 @@ function ResidentPortalPage({
   // Follow-up & reopen state
   const [followUpText, setFollowUpText] = useState('');
   const [followUpFeedback, setFollowUpFeedback] = useState('');
+  const [sendingFollowUp, setSendingFollowUp] = useState(false);
 
   const myTickets = useMemo(() => {
     return tickets.filter((t) => {
@@ -86,7 +88,9 @@ function ResidentPortalPage({
       total: myTickets.length,
       pending: myTickets.filter((t) => t.status === 'Pending').length,
       inProgress: myTickets.filter((t) => t.status === 'In Progress').length,
-      followUp: myTickets.filter((t) => t.status === 'Needs Follow-Up').length,
+      followUp: myTickets.filter(
+        (t) => t.status === 'Needs Follow-Up' || t.status === 'Reopened'
+      ).length,
       solved: myTickets.filter((t) => t.status === 'Solved').length,
     };
   }, [myTickets]);
@@ -116,21 +120,28 @@ function ResidentPortalPage({
     return myTickets.find((t) => t.id === selectedTicketId) || null;
   }, [myTickets, selectedTicketId]);
 
-  const handlePhotoChange = (e) => {
+  const handlePhotoChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) {
       setPhotoName('');
       setPhotoUrl('');
       return;
     }
+
     setPhotoName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPhotoUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressedUrl = await compressImageToDataUrl(file);
+      setPhotoUrl(compressedUrl);
+    } catch (err) {
+      console.warn('Photo compression fallback:', err.message);
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setPhotoUrl(reader.result);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleCreateSubmit = async (e) => {
@@ -197,23 +208,34 @@ function ResidentPortalPage({
 
   const handleFollowUpSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedTicket || !followUpText.trim()) return;
+    if (!selectedTicket || !followUpText.trim() || sendingFollowUp) return;
 
     const isSolved = selectedTicket.status === 'Solved';
     const authorName = currentUser?.name || 'Resident';
 
-    if (onAddFollowUp) {
-      await onAddFollowUp(selectedTicket.id, followUpText.trim(), authorName, {
-        reopenTicket: isSolved,
-      });
-    }
+    setSendingFollowUp(true);
+    setFollowUpFeedback('');
+    try {
+      if (onAddFollowUp) {
+        await onAddFollowUp(selectedTicket.id, followUpText.trim(), authorName, {
+          reopenTicket: isSolved,
+        });
+      }
 
-    setFollowUpText('');
-    setFollowUpFeedback(
-      isSolved
-        ? 'Ticket reopened with your follow-up note and set to Needs Follow-Up.'
-        : 'Follow-up note sent to the maintenance desk.'
-    );
+      setFollowUpText('');
+      setFollowUpFeedback(
+        isSolved
+          ? 'Ticket reopened with your note and sent to the caretaker.'
+          : 'Follow-up note sent to the maintenance desk.'
+      );
+    } catch (err) {
+      setFollowUpFeedback(
+        err?.message ||
+          'Could not send follow-up. Please publish the Firestore update rules.'
+      );
+    } finally {
+      setSendingFollowUp(false);
+    }
   };
 
   return (
@@ -819,7 +841,8 @@ function ResidentPortalPage({
               selectedTicket.followUps.length > 0 && (
                 <div style={{ marginBottom: '1.25rem' }}>
                   <div className="ph-label" style={{ color: '#A78BFA' }}>
-                    THREAD UPDATES ({selectedTicket.followUps.length})
+                    ↳ CONVERSATION & CARETAKER UPDATES (
+                    {selectedTicket.followUps.length})
                   </div>
                   <div
                     style={{
@@ -828,44 +851,62 @@ function ResidentPortalPage({
                       gap: '0.5rem',
                     }}
                   >
-                    {selectedTicket.followUps.map((fu, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          padding: '0.75rem 0.9rem',
-                          borderRadius: '8px',
-                          borderLeft:
-                            fu.authorRole === 'caretaker'
+                    {selectedTicket.followUps.map((fu, idx) => {
+                      const isCaretaker = fu.authorRole === 'caretaker';
+                      const senderName =
+                        fu.author || (isCaretaker ? 'Caretaker' : 'Resident');
+
+                      return (
+                        <div
+                          key={idx}
+                          style={{
+                            padding: '0.8rem 0.95rem',
+                            borderRadius: '8px',
+                            borderLeft: isCaretaker
                               ? '3px solid var(--accent-gold)'
                               : '3px solid #A78BFA',
-                          background: 'var(--bg-canvas)',
-                          fontSize: '0.84rem',
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            gap: '0.5rem',
-                            marginBottom: '0.2rem',
+                            background: isCaretaker
+                              ? 'rgba(212, 175, 55, 0.08)'
+                              : 'rgba(139, 92, 246, 0.08)',
+                            fontSize: '0.85rem',
                           }}
                         >
-                          <strong style={{ fontSize: '0.76rem' }}>
-                            {fu.author}
-                            {fu.reopened ? ' (Reopened)' : ''}
-                          </strong>
-                          <span
+                          <div
                             style={{
-                              fontSize: '0.74rem',
-                              color: 'var(--text-secondary)',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              flexWrap: 'wrap',
+                              gap: '0.4rem',
+                              marginBottom: '0.25rem',
                             }}
                           >
-                            {fu.createdAt}
-                          </span>
+                            <strong
+                              style={{
+                                fontSize: '0.74rem',
+                                color: isCaretaker
+                                  ? 'var(--accent-gold)'
+                                  : '#C4B5FD',
+                              }}
+                            >
+                              {isCaretaker
+                                ? `CARETAKER • ${senderName}`
+                                : `RESIDENT • ${senderName}`}
+                              {fu.reopened ? ' (Reopened)' : ''}
+                            </strong>
+                            <span
+                              style={{
+                                fontSize: '0.74rem',
+                                color: 'var(--text-secondary)',
+                              }}
+                            >
+                              {fu.createdAt}
+                            </span>
+                          </div>
+                          <div>{fu.note}</div>
                         </div>
-                        <div>{fu.note}</div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -910,8 +951,14 @@ function ResidentPortalPage({
                 <span style={{ fontSize: '0.8rem', color: '#34D399' }}>
                   {followUpFeedback}
                 </span>
-                <button type="submit" className="btn-gold">
-                  {selectedTicket.status === 'Solved'
+                <button
+                  type="submit"
+                  className="btn-gold"
+                  disabled={sendingFollowUp}
+                >
+                  {sendingFollowUp
+                    ? 'Sending...'
+                    : selectedTicket.status === 'Solved'
                     ? 'Reopen Ticket with Note'
                     : 'Send Follow-Up'}
                 </button>
@@ -994,6 +1041,7 @@ function ResidentPortalPage({
                   <option value="Pending">Pending</option>
                   <option value="In Progress">In Progress</option>
                   <option value="Needs Follow-Up">Needs Follow-Up</option>
+                  <option value="Reopened">Reopened</option>
                   <option value="Solved">Solved</option>
                 </select>
               </div>
