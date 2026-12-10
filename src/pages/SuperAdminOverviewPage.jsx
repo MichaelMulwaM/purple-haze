@@ -11,6 +11,7 @@ const ZONES_LIST = [
 ];
 
 function SuperAdminOverviewPage({
+  currentUser = null,
   tickets = [],
   accounts = [],
   onCreateAdminAccount,
@@ -40,7 +41,8 @@ function SuperAdminOverviewPage({
   const urgentTickets = openTickets.filter((t) => {
     const isUrgent = t.urgency === 'High' || t.urgency === 'Emergency';
     const matchesSource =
-      urgentSourceFilter === 'All' || (t.source || 'Resident') === urgentSourceFilter;
+      urgentSourceFilter === 'All' ||
+      (t.source || 'Resident') === urgentSourceFilter;
     return isUrgent && matchesSource;
   });
   const solvedCount = monthTickets.filter((t) => t.status === 'Solved').length;
@@ -132,7 +134,7 @@ function SuperAdminOverviewPage({
   if (inspectedTicket) {
     const isVisitor = inspectedTicket.source === 'Visitor';
     return (
-      <section style={{ padding: '2rem 0 3rem' }}>
+      <section style={{ padding: '1.75rem 0 3rem' }}>
         <div className="ph-container" style={{ maxWidth: '880px' }}>
           <div
             style={{
@@ -162,7 +164,10 @@ function SuperAdminOverviewPage({
                 cursor: 'pointer',
               }}
             >
-              ← Back to {selectedResident ? `${selectedResident.name}'s Tickets` : 'Executive Overview'}
+              ← Back to{' '}
+              {selectedResident
+                ? `${selectedResident.name}'s Tickets`
+                : 'Executive Overview'}
             </button>
 
             <span
@@ -188,8 +193,21 @@ function SuperAdminOverviewPage({
                 marginBottom: '0.65rem',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '1.15rem',
+                    fontWeight: 800,
+                    color: 'var(--accent-gold)',
+                  }}
+                >
                   {inspectedTicket.id}
                 </span>
                 <span
@@ -215,7 +233,13 @@ function SuperAdminOverviewPage({
               <StatusBadge status={inspectedTicket.status} />
             </div>
 
-            <h1 style={{ margin: '0 0 1rem', fontSize: 'clamp(1.35rem, 3vw, 1.7rem)', fontWeight: 700 }}>
+            <h1
+              style={{
+                margin: '0 0 1rem',
+                fontSize: 'clamp(1.35rem, 3vw, 1.7rem)',
+                fontWeight: 700,
+              }}
+            >
               {inspectedTicket.title}
             </h1>
 
@@ -240,7 +264,8 @@ function SuperAdminOverviewPage({
               <div>
                 <div className="ph-label">REPORTED BY</div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                  {inspectedTicket.submittedBy || 'Resident'} ({inspectedTicket.unit})
+                  {inspectedTicket.submittedBy || 'Resident'} (
+                  {inspectedTicket.unit})
                 </div>
               </div>
               <div>
@@ -251,7 +276,13 @@ function SuperAdminOverviewPage({
               </div>
               <div>
                 <div className="ph-label">CONTACT PHONE</div>
-                <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--accent-gold)' }}>
+                <div
+                  style={{
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    color: 'var(--accent-gold)',
+                  }}
+                >
                   {inspectedTicket.contactPhone || 'Not provided'}
                 </div>
               </div>
@@ -259,7 +290,9 @@ function SuperAdminOverviewPage({
 
             {inspectedTicket.photoUrl && (
               <div style={{ marginBottom: '1.3rem' }}>
-                <div className="ph-label">ATTACHED PHOTO ({inspectedTicket.photoName})</div>
+                <div className="ph-label">
+                  ATTACHED PHOTO ({inspectedTicket.photoName})
+                </div>
                 <div
                   style={{
                     borderRadius: '12px',
@@ -331,29 +364,38 @@ function SuperAdminOverviewPage({
                   marginBottom: '0.9rem',
                 }}
               >
-                <strong style={{ color: 'var(--text-primary)' }}>Caretaker Note:</strong>{' '}
+                <strong style={{ color: 'var(--text-primary)' }}>
+                  Caretaker Note:
+                </strong>{' '}
                 {inspectedTicket.caretakerNote}
               </div>
             )}
 
-            {inspectedTicket.followUps && inspectedTicket.followUps.length > 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                {inspectedTicket.followUps.map((fu, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      fontSize: '0.82rem',
-                      padding: '0.55rem 0.8rem',
-                      borderRadius: '8px',
-                      borderLeft: '3px solid var(--accent-gold)',
-                      background: 'rgba(212, 175, 55, 0.06)',
-                    }}
-                  >
-                    <strong>{fu.author}:</strong> {fu.note}
-                  </div>
-                ))}
-              </div>
-            )}
+            {inspectedTicket.followUps &&
+              inspectedTicket.followUps.length > 0 && (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.45rem',
+                  }}
+                >
+                  {inspectedTicket.followUps.map((fu, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        fontSize: '0.82rem',
+                        padding: '0.55rem 0.8rem',
+                        borderRadius: '8px',
+                        borderLeft: '3px solid var(--accent-gold)',
+                        background: 'rgba(212, 175, 55, 0.06)',
+                      }}
+                    >
+                      <strong>{fu.author}:</strong> {fu.note}
+                    </div>
+                  ))}
+                </div>
+              )}
           </div>
         </div>
       </section>
@@ -363,20 +405,24 @@ function SuperAdminOverviewPage({
   if (selectedResident) {
     const residentTickets = tickets.filter((t) => {
       if (t.source === 'Visitor') return false;
-      const byId = Boolean(selectedResident.id) && t.submittedById === selectedResident.id;
+      const byId =
+        Boolean(selectedResident.id) && t.submittedById === selectedResident.id;
       const byEmail =
         Boolean(selectedResident.email) &&
         (t.submittedByEmail || '').toLowerCase() ===
           selectedResident.email.toLowerCase();
-      const byUnit = Boolean(selectedResident.unit) && t.unit === selectedResident.unit;
+      const byUnit =
+        Boolean(selectedResident.unit) && t.unit === selectedResident.unit;
       return byId || byEmail || byUnit;
     });
 
-    const resSolved = residentTickets.filter((t) => t.status === 'Solved').length;
+    const resSolved = residentTickets.filter(
+      (t) => t.status === 'Solved'
+    ).length;
     const resOpen = residentTickets.length - resSolved;
 
     return (
-      <section style={{ padding: '2rem 0 3rem' }}>
+      <section style={{ padding: '1.75rem 0 3rem' }}>
         <div className="ph-container" style={{ maxWidth: '920px' }}>
           <div
             style={{
@@ -418,7 +464,10 @@ function SuperAdminOverviewPage({
             </span>
           </div>
 
-          <div className="ph-card" style={{ padding: '1.5rem', marginBottom: '1.25rem' }}>
+          <div
+            className="ph-card"
+            style={{ padding: '1.5rem', marginBottom: '1.25rem' }}
+          >
             <div
               style={{
                 display: 'flex',
@@ -439,15 +488,25 @@ function SuperAdminOverviewPage({
                 >
                   {selectedResident.unit}
                 </div>
-                <h1 style={{ margin: '0 0 0.35rem', fontSize: '1.45rem', fontWeight: 700 }}>
+                <h1
+                  style={{
+                    margin: '0 0 0.35rem',
+                    fontSize: '1.45rem',
+                    fontWeight: 700,
+                  }}
+                >
                   {selectedResident.name}
                 </h1>
-                <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                <div
+                  style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}
+                >
                   {selectedResident.email} • {selectedResident.phone}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+              <div
+                style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}
+              >
                 <span
                   style={{
                     padding: '0.25rem 0.65rem',
@@ -458,7 +517,10 @@ function SuperAdminOverviewPage({
                       selectedResident.status === 'active'
                         ? 'rgba(16, 185, 129, 0.14)'
                         : 'rgba(239, 68, 68, 0.14)',
-                    color: selectedResident.status === 'active' ? '#34D399' : '#F87171',
+                    color:
+                      selectedResident.status === 'active'
+                        ? '#34D399'
+                        : '#F87171',
                   }}
                 >
                   {selectedResident.status === 'active' ? 'Active' : 'Suspended'}
@@ -477,7 +539,9 @@ function SuperAdminOverviewPage({
               }}
             >
               <div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                <div
+                  style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}
+                >
                   TOTAL TICKETS
                 </div>
                 <div style={{ fontSize: '1.35rem', fontWeight: 700 }}>
@@ -485,18 +549,30 @@ function SuperAdminOverviewPage({
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                <div
+                  style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}
+                >
                   OPEN / ACTIVE
                 </div>
-                <div style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--accent-gold)' }}>
+                <div
+                  style={{
+                    fontSize: '1.35rem',
+                    fontWeight: 700,
+                    color: 'var(--accent-gold)',
+                  }}
+                >
                   {resOpen}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                <div
+                  style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}
+                >
                   SOLVED
                 </div>
-                <div style={{ fontSize: '1.35rem', fontWeight: 700 }}>{resSolved}</div>
+                <div style={{ fontSize: '1.35rem', fontWeight: 700 }}>
+                  {resSolved}
+                </div>
               </div>
             </div>
           </div>
@@ -513,19 +589,35 @@ function SuperAdminOverviewPage({
               }}
             >
               <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>
-                Tickets Logged by {selectedResident.name} ({selectedResident.unit})
+                Tickets Logged by {selectedResident.name} (
+                {selectedResident.unit})
               </h2>
-              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              <span
+                style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}
+              >
                 Click any ticket to view full details
               </span>
             </div>
 
             {residentTickets.length === 0 ? (
-              <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                No maintenance tickets recorded for this resident or apartment yet.
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '0.86rem',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                No maintenance tickets recorded for this resident or apartment
+                yet.
               </p>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.8rem',
+                }}
+              >
                 {residentTickets.map((t, index) => (
                   <div
                     key={t.id}
@@ -582,7 +674,13 @@ function SuperAdminOverviewPage({
                         <strong style={{ fontSize: '0.95rem' }}>{t.title}</strong>
                       </div>
 
-                      <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: '0.45rem',
+                          alignItems: 'center',
+                        }}
+                      >
                         <UrgencyBadge urgency={t.urgency} />
                         <StatusBadge status={t.status} />
                       </div>
@@ -621,7 +719,12 @@ function SuperAdminOverviewPage({
                         gap: '0.5rem',
                       }}
                     >
-                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                      <div
+                        style={{
+                          fontSize: '0.8rem',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
                         {t.caretakerNote && (
                           <>
                             <strong style={{ color: 'var(--text-primary)' }}>
@@ -656,38 +759,58 @@ function SuperAdminOverviewPage({
   }
 
   return (
-    <section style={{ padding: '2rem 0 3rem' }}>
+    <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '1rem',
-            marginBottom: '1.5rem',
-          }}
-        >
+        {/* Personalized Top Workspace Header */}
+        <div className="ph-workspace-topbar">
           <div>
-            <span className="ph-eyebrow" style={{ marginBottom: '0.3rem' }}>
-              SUPER ADMIN • PROPERTY OWNERSHIP & GOVERNANCE
-            </span>
+            <div className="ph-workspace-meta">
+              <span className="ph-role-pill">
+                Super Admin • Property Ownership
+              </span>
+              <span
+                style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}
+              >
+                {sortedResidents.length} residents • {staffAccounts.length} staff
+              </span>
+            </div>
             <h1
               style={{
                 margin: 0,
-                fontSize: '1.6rem',
+                fontSize: 'clamp(1.35rem, 2.6vw, 1.7rem)',
                 fontWeight: 700,
                 letterSpacing: '-0.02em',
               }}
             >
-              Purple Haze Executive Overview
+              Welcome back, {currentUser?.name || 'Property Owner'}
             </h1>
+            <p
+              style={{
+                margin: '0.2rem 0 0',
+                fontSize: '0.84rem',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              Executive KPIs, priority alerts, and resident & caretaker access
+              governance across Purple Haze.
+            </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: '0.6rem',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+            }}
+          >
             <select
               className="ph-input"
-              style={{ width: 'auto', padding: '0.5rem 0.8rem', fontSize: '0.84rem' }}
+              style={{
+                width: 'auto',
+                padding: '0.48rem 0.8rem',
+                fontSize: '0.82rem',
+              }}
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
               aria-label="Select reporting month"
@@ -699,49 +822,53 @@ function SuperAdminOverviewPage({
             <button
               type="button"
               className="btn-gold"
-              style={{ padding: '0.52rem 1rem', fontSize: '0.84rem' }}
+              style={{ padding: '0.48rem 0.95rem', fontSize: '0.82rem' }}
               onClick={onOpenLogs}
             >
-              View Full Logs & CSV →
+              All Tickets & CSV →
             </button>
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '1rem',
-            marginBottom: '1.5rem',
-          }}
-        >
-          <div className="ph-card" style={{ padding: '1.2rem' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+        {/* 4 KPI Cards (Single Row on Desktop) */}
+        <div className="ph-kpi-grid-4">
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
+            <div
+              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+            >
               TOTAL LOGGED ({selectedMonth})
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 700, marginTop: '0.25rem' }}>
+            <div
+              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+            >
               {monthTickets.length}
             </div>
           </div>
 
-          <div className="ph-card" style={{ padding: '1.2rem' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
+            <div
+              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+            >
               ACTIVE / OPEN TICKETS
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 700, marginTop: '0.25rem' }}>
+            <div
+              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+            >
               {openTickets.length}
             </div>
           </div>
 
-          <div className="ph-card" style={{ padding: '1.2rem' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
+            <div
+              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+            >
               HIGH / EMERGENCY PRIORITY
             </div>
             <div
               style={{
                 fontSize: '1.75rem',
-                fontWeight: 700,
-                marginTop: '0.25rem',
+                fontWeight: 800,
+                marginTop: '0.2rem',
                 color: 'var(--accent-gold)',
               }}
             >
@@ -749,20 +876,25 @@ function SuperAdminOverviewPage({
             </div>
           </div>
 
-          <div className="ph-card" style={{ padding: '1.2rem' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+          <div className="ph-card" style={{ padding: '1.15rem' }}>
+            <div
+              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+            >
               RESOLVED TICKETS
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 700, marginTop: '0.25rem' }}>
+            <div
+              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+            >
               {solvedCount}
             </div>
           </div>
         </div>
 
+        {/* Zone Breakdown & Urgent Queue */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
             gap: '1.25rem',
             marginBottom: '1.5rem',
           }}
@@ -771,7 +903,13 @@ function SuperAdminOverviewPage({
             <h2 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}>
               Issues by Property Zone
             </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.85rem',
+              }}
+            >
               {ZONES_LIST.map((z) => {
                 const count = monthTickets.filter((t) => t.zone === z).length;
                 const pct =
@@ -831,7 +969,11 @@ function SuperAdminOverviewPage({
               </h2>
               <select
                 className="ph-input"
-                style={{ width: 'auto', padding: '0.35rem 0.65rem', fontSize: '0.78rem' }}
+                style={{
+                  width: 'auto',
+                  padding: '0.35rem 0.65rem',
+                  fontSize: '0.78rem',
+                }}
                 value={urgentSourceFilter}
                 onChange={(e) => setUrgentSourceFilter(e.target.value)}
                 aria-label="Filter urgent queue by source"
@@ -842,11 +984,23 @@ function SuperAdminOverviewPage({
               </select>
             </div>
             {urgentTickets.length === 0 ? (
-              <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: 0 }}>
+              <p
+                style={{
+                  fontSize: '0.86rem',
+                  color: 'var(--text-secondary)',
+                  margin: 0,
+                }}
+              >
                 No high or emergency open tickets match this filter.
               </p>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.75rem',
+                }}
+              >
                 {urgentTickets.map((t, index) => {
                   const isVisitor = t.source === 'Visitor';
                   return (
@@ -895,7 +1049,13 @@ function SuperAdminOverviewPage({
                           </span>
                           {t.id} • {t.title}
                         </strong>
-                        <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: '0.4rem',
+                            alignItems: 'center',
+                          }}
+                        >
                           <span
                             style={{
                               fontSize: '0.68rem',
@@ -905,7 +1065,9 @@ function SuperAdminOverviewPage({
                               background: isVisitor
                                 ? 'rgba(212, 175, 55, 0.14)'
                                 : 'rgba(139, 92, 246, 0.14)',
-                              color: isVisitor ? 'var(--accent-gold)' : '#C4B5FD',
+                              color: isVisitor
+                                ? 'var(--accent-gold)'
+                                : '#C4B5FD',
                             }}
                           >
                             {isVisitor ? 'Visitor' : 'Resident'}
@@ -939,254 +1101,14 @@ function SuperAdminOverviewPage({
           </div>
         </div>
 
-        {/* Staff & Admin Accounts */}
-        <div className="ph-card" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
-          <div style={{ marginBottom: '1.1rem' }}>
-            <span
-              style={{
-                display: 'inline-block',
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                letterSpacing: '0.09em',
-                color: 'var(--accent-gold)',
-                marginBottom: '0.3rem',
-              }}
-            >
-              ACCESS CONTROL • SUPER ADMIN ONLY
-            </span>
-            <h2 style={{ margin: '0 0 0.25rem', fontSize: '1.15rem', fontWeight: 700 }}>
-              Create & Manage Admin Accounts
-            </h2>
-            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              Provision Maintenance Admin (Caretaker) accounts with login credentials
-              and phone contact details—never exposed on public sign-up.
-            </p>
-          </div>
-
-          {staffFeedback && (
-            <div
-              style={{
-                padding: '0.75rem 0.95rem',
-                borderRadius: '8px',
-                border: '1px solid rgba(52, 211, 153, 0.35)',
-                background: 'rgba(16, 185, 129, 0.1)',
-                fontSize: '0.84rem',
-                marginBottom: '1rem',
-              }}
-            >
-              {staffFeedback}
-            </div>
-          )}
-
-          <form
-            onSubmit={handleAddStaff}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-              gap: '0.75rem',
-              marginBottom: '1.35rem',
-              alignItems: 'end',
-            }}
-          >
-            <div>
-              <label className="ph-label" htmlFor="stf-name">
-                STAFF FULL NAME
-              </label>
-              <input
-                id="stf-name"
-                type="text"
-                className="ph-input"
-                placeholder="e.g., Joseph Kamau"
-                value={adminName}
-                onChange={(e) => setAdminName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="ph-label" htmlFor="stf-email">
-                WORK EMAIL
-              </label>
-              <input
-                id="stf-email"
-                type="email"
-                className="ph-input"
-                placeholder="kamau@purplehaze.co.ke"
-                value={adminEmail}
-                onChange={(e) => setAdminEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="ph-label" htmlFor="stf-phone">
-                PHONE NUMBER
-              </label>
-              <input
-                id="stf-phone"
-                type="tel"
-                className="ph-input"
-                placeholder="+254 722 111 222"
-                value={adminPhone}
-                onChange={(e) => setAdminPhone(e.target.value)}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="ph-label" htmlFor="stf-password">
-                INITIAL PASSWORD
-              </label>
-              <input
-                id="stf-password"
-                type="password"
-                className="ph-input"
-                placeholder="Min 6 characters"
-                minLength={6}
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="ph-label" htmlFor="stf-role">
-                ADMIN ROLE
-              </label>
-              <select
-                id="stf-role"
-                className="ph-input"
-                value={adminRole}
-                onChange={(e) => setAdminRole(e.target.value)}
-              >
-                <option value="admin">Maintenance Admin</option>
-                <option value="super_admin">Super Admin</option>
-              </select>
-            </div>
-
-            <button
-              type="submit"
-              className="btn-gold"
-              style={{ padding: '0.65rem 1rem', fontSize: '0.84rem' }}
-            >
-              + Create Admin Account
-            </button>
-          </form>
-
-          <div style={{ overflowX: 'auto' }}>
-            <table
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                fontSize: '0.85rem',
-                textAlign: 'left',
-              }}
-            >
-              <thead>
-                <tr
-                  style={{
-                    borderBottom: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                    fontSize: '0.75rem',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  <th style={{ padding: '0.6rem 0.5rem', width: '42px' }}>#</th>
-                  <th style={{ padding: '0.6rem 0.5rem' }}>Name</th>
-                  <th style={{ padding: '0.6rem 0.5rem' }}>Email</th>
-                  <th style={{ padding: '0.6rem 0.5rem' }}>Phone</th>
-                  <th style={{ padding: '0.6rem 0.5rem' }}>Role</th>
-                  <th style={{ padding: '0.6rem 0.5rem' }}>Status</th>
-                  <th style={{ padding: '0.6rem 0.5rem' }}>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {staffAccounts.map((acc, index) => (
-                  <tr
-                    key={acc.id}
-                    style={{ borderBottom: '1px solid var(--border-subtle)' }}
-                  >
-                    <td
-                      style={{
-                        padding: '0.7rem 0.5rem',
-                        fontWeight: 700,
-                        color: 'var(--text-secondary)',
-                        fontSize: '0.8rem',
-                      }}
-                    >
-                      {index + 1}
-                    </td>
-                    <td style={{ padding: '0.7rem 0.5rem', fontWeight: 600 }}>
-                      {acc.name}
-                    </td>
-                    <td style={{ padding: '0.7rem 0.5rem' }}>{acc.email}</td>
-                    <td style={{ padding: '0.7rem 0.5rem' }}>{acc.phone}</td>
-                    <td style={{ padding: '0.7rem 0.5rem' }}>
-                      {acc.role === 'super_admin'
-                        ? 'Super Admin'
-                        : 'Maintenance Admin'}
-                    </td>
-                    <td style={{ padding: '0.7rem 0.5rem' }}>
-                      <span
-                        style={{
-                          padding: '0.2rem 0.55rem',
-                          borderRadius: '999px',
-                          fontSize: '0.74rem',
-                          fontWeight: 600,
-                          background:
-                            acc.status === 'active'
-                              ? 'rgba(16, 185, 129, 0.14)'
-                              : 'rgba(239, 68, 68, 0.14)',
-                          color:
-                            acc.status === 'active' ? '#34D399' : '#F87171',
-                        }}
-                      >
-                        {acc.status === 'active' ? 'Active' : 'Suspended'}
-                      </span>
-                    </td>
-                    <td style={{ padding: '0.7rem 0.5rem' }}>
-                      {acc.role === 'super_admin' ? (
-                        <span
-                          style={{
-                            fontSize: '0.78rem',
-                            color: 'var(--text-secondary)',
-                          }}
-                        >
-                          Primary Owner
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn-ghost"
-                          style={{ padding: '0.35rem 0.7rem', fontSize: '0.76rem' }}
-                          onClick={() =>
-                            onToggleAccountStatus && onToggleAccountStatus(acc.id)
-                          }
-                        >
-                          {acc.status === 'active' ? 'Suspend' : 'Activate'}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Resident Directory (Sorted by Apartment, Top 10 + All Users link) */}
-        <div className="ph-card" style={{ padding: '1.5rem' }}>
+        {/* Residents & Staff Directory Anchor */}
+        <div id="super-directory">
+          {/* Staff & Admin Accounts */}
           <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-end',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-              marginBottom: '1.1rem',
-            }}
+            className="ph-card"
+            style={{ padding: '1.5rem', marginBottom: '1.5rem' }}
           >
-            <div>
+            <div style={{ marginBottom: '1.1rem' }}>
               <span
                 style={{
                   display: 'inline-block',
@@ -1197,117 +1119,177 @@ function SuperAdminOverviewPage({
                   marginBottom: '0.3rem',
                 }}
               >
-                TENANT OCCUPANCY • ORDERED BY APARTMENT
+                ACCESS CONTROL • SUPER ADMIN ONLY
               </span>
-              <h2 style={{ margin: '0 0 0.25rem', fontSize: '1.15rem', fontWeight: 700 }}>
-                {showAllResidents
-                  ? `All Resident Users (${sortedResidents.length})`
-                  : 'Resident Directory (First 10 Apartments)'}
+              <h2
+                style={{
+                  margin: '0 0 0.25rem',
+                  fontSize: '1.15rem',
+                  fontWeight: 700,
+                }}
+              >
+                Create & Manage Admin Accounts
               </h2>
-              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                Click any resident or apartment to view all their tickets, suspend
-                access, or remove moved-out tenants.
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '0.85rem',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                Provision Maintenance Admin (Caretaker) accounts with login
+                credentials and phone contact details—never exposed on public
+                sign-up.
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              {showAllResidents && (
+            {staffFeedback && (
+              <div
+                style={{
+                  padding: '0.75rem 0.95rem',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(52, 211, 153, 0.35)',
+                  background: 'rgba(16, 185, 129, 0.1)',
+                  fontSize: '0.84rem',
+                  marginBottom: '1rem',
+                }}
+              >
+                {staffFeedback}
+              </div>
+            )}
+
+            <form
+              onSubmit={handleAddStaff}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+                gap: '0.75rem',
+                marginBottom: '1.35rem',
+                alignItems: 'end',
+              }}
+            >
+              <div>
+                <label className="ph-label" htmlFor="stf-name">
+                  STAFF FULL NAME
+                </label>
                 <input
+                  id="stf-name"
                   type="text"
                   className="ph-input"
-                  style={{ width: '210px', padding: '0.45rem 0.75rem', fontSize: '0.82rem' }}
-                  placeholder="Search unit, name, phone..."
-                  value={residentSearch}
-                  onChange={(e) => setResidentSearch(e.target.value)}
+                  placeholder="e.g., Joseph Kamau"
+                  value={adminName}
+                  onChange={(e) => setAdminName(e.target.value)}
+                  required
                 />
-              )}
+              </div>
+
+              <div>
+                <label className="ph-label" htmlFor="stf-email">
+                  WORK EMAIL
+                </label>
+                <input
+                  id="stf-email"
+                  type="email"
+                  className="ph-input"
+                  placeholder="kamau@purplehaze.co.ke"
+                  value={adminEmail}
+                  onChange={(e) => setAdminEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="ph-label" htmlFor="stf-phone">
+                  PHONE NUMBER
+                </label>
+                <input
+                  id="stf-phone"
+                  type="tel"
+                  className="ph-input"
+                  placeholder="+254 722 111 222"
+                  value={adminPhone}
+                  onChange={(e) => setAdminPhone(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="ph-label" htmlFor="stf-password">
+                  INITIAL PASSWORD
+                </label>
+                <input
+                  id="stf-password"
+                  type="password"
+                  className="ph-input"
+                  placeholder="Min 6 characters"
+                  minLength={6}
+                  value={adminPassword}
+                  onChange={(e) => setAdminPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="ph-label" htmlFor="stf-role">
+                  ADMIN ROLE
+                </label>
+                <select
+                  id="stf-role"
+                  className="ph-input"
+                  value={adminRole}
+                  onChange={(e) => setAdminRole(e.target.value)}
+                >
+                  <option value="admin">Maintenance Admin</option>
+                  <option value="super_admin">Super Admin</option>
+                </select>
+              </div>
 
               <button
-                type="button"
-                className="btn-ghost"
-                style={{ padding: '0.45rem 0.85rem', fontSize: '0.82rem' }}
-                onClick={() => {
-                  setShowAllResidents((prev) => !prev);
-                  setResidentSearch('');
-                }}
+                type="submit"
+                className="btn-gold"
+                style={{ padding: '0.65rem 1rem', fontSize: '0.84rem' }}
               >
-                {showAllResidents
-                  ? '← Show First 10 Apartments'
-                  : `All Users (${sortedResidents.length}) →`}
+                + Create Admin Account
               </button>
-            </div>
-          </div>
+            </form>
 
-          {displayedResidents.length === 0 ? (
-            <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: 0 }}>
-              No resident accounts match your current view.
-            </p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table
-                style={{
-                  width: '100%',
-                  borderCollapse: 'collapse',
-                  fontSize: '0.85rem',
-                  textAlign: 'left',
-                }}
-              >
+            <div className="ph-table-wrap">
+              <table className="ph-table" style={{ fontSize: '0.85rem' }}>
                 <thead>
-                  <tr
-                    style={{
-                      borderBottom: '1px solid var(--border-subtle)',
-                      color: 'var(--text-secondary)',
-                      fontSize: '0.75rem',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    <th style={{ padding: '0.6rem 0.5rem', width: '42px' }}>#</th>
-                    <th style={{ padding: '0.6rem 0.5rem' }}>Apartment</th>
-                    <th style={{ padding: '0.6rem 0.5rem' }}>Resident Name</th>
-                    <th style={{ padding: '0.6rem 0.5rem' }}>Email</th>
-                    <th style={{ padding: '0.6rem 0.5rem' }}>Phone</th>
-                    <th style={{ padding: '0.6rem 0.5rem' }}>Status</th>
-                    <th style={{ padding: '0.6rem 0.5rem' }}>Action</th>
+                  <tr>
+                    <th style={{ width: '40px' }}>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {displayedResidents.map((res, index) => (
-                    <tr
-                      key={res.id}
-                      onClick={() => setSelectedResident(res)}
-                      style={{
-                        borderBottom: '1px solid var(--border-subtle)',
-                        cursor: 'pointer',
-                      }}
-                    >
+                  {staffAccounts.map((acc, index) => (
+                    <tr key={acc.id}>
                       <td
                         style={{
-                          padding: '0.7rem 0.5rem',
                           fontWeight: 700,
                           color: 'var(--text-secondary)',
                           fontSize: '0.8rem',
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         {index + 1}
                       </td>
-                      <td
-                        style={{
-                          padding: '0.7rem 0.5rem',
-                          fontWeight: 700,
-                          color: 'var(--accent-gold)',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {res.unit}
+                      <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        {acc.name}
                       </td>
-                      <td style={{ padding: '0.7rem 0.5rem', fontWeight: 600 }}>
-                        {res.name}
+                      <td>{acc.email}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{acc.phone}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {acc.role === 'super_admin'
+                          ? 'Super Admin'
+                          : 'Maintenance Admin'}
                       </td>
-                      <td style={{ padding: '0.7rem 0.5rem' }}>{res.email}</td>
-                      <td style={{ padding: '0.7rem 0.5rem', whiteSpace: 'nowrap' }}>
-                        {res.phone}
-                      </td>
-                      <td style={{ padding: '0.7rem 0.5rem' }}>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <span
                           style={{
                             padding: '0.2rem 0.55rem',
@@ -1315,62 +1297,264 @@ function SuperAdminOverviewPage({
                             fontSize: '0.74rem',
                             fontWeight: 600,
                             background:
-                              res.status === 'active'
+                              acc.status === 'active'
                                 ? 'rgba(16, 185, 129, 0.14)'
                                 : 'rgba(239, 68, 68, 0.14)',
                             color:
-                              res.status === 'active' ? '#34D399' : '#F87171',
+                              acc.status === 'active' ? '#34D399' : '#F87171',
                           }}
                         >
-                          {res.status === 'active' ? 'Active' : 'Suspended'}
+                          {acc.status === 'active' ? 'Active' : 'Suspended'}
                         </span>
                       </td>
-                      <td
-                        style={{ padding: '0.7rem 0.5rem', whiteSpace: 'nowrap' }}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div style={{ display: 'flex', gap: '0.45rem' }}>
-                          <button
-                            type="button"
-                            className="btn-ghost"
-                            style={{ padding: '0.35rem 0.7rem', fontSize: '0.76rem' }}
-                            onClick={() => setSelectedResident(res)}
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {acc.role === 'super_admin' ? (
+                          <span
+                            style={{
+                              fontSize: '0.78rem',
+                              color: 'var(--text-secondary)',
+                            }}
                           >
-                            Tickets
-                          </button>
-
-                          <button
-                            type="button"
-                            className="btn-ghost"
-                            style={{ padding: '0.35rem 0.7rem', fontSize: '0.76rem' }}
-                            onClick={() =>
-                              onToggleAccountStatus && onToggleAccountStatus(res.id)
-                            }
-                          >
-                            {res.status === 'active' ? 'Suspend' : 'Activate'}
-                          </button>
-
+                            Primary Owner
+                          </span>
+                        ) : (
                           <button
                             type="button"
                             className="btn-ghost"
                             style={{
                               padding: '0.35rem 0.7rem',
                               fontSize: '0.76rem',
-                              color: '#F87171',
-                              borderColor: 'rgba(248, 113, 113, 0.35)',
                             }}
-                            onClick={() => handleRemoveResident(res)}
+                            onClick={() =>
+                              onToggleAccountStatus &&
+                              onToggleAccountStatus(acc.id)
+                            }
                           >
-                            Remove
+                            {acc.status === 'active' ? 'Suspend' : 'Activate'}
                           </button>
-                        </div>
+                        )}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          )}
+          </div>
+
+          {/* Resident Directory (Sorted by Apartment, Top 10 + All Users link) */}
+          <div className="ph-card" style={{ padding: '1.5rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                marginBottom: '1.1rem',
+              }}
+            >
+              <div>
+                <span
+                  style={{
+                    display: 'inline-block',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.09em',
+                    color: 'var(--accent-gold)',
+                    marginBottom: '0.3rem',
+                  }}
+                >
+                  TENANT OCCUPANCY • ORDERED BY APARTMENT
+                </span>
+                <h2
+                  style={{
+                    margin: '0 0 0.25rem',
+                    fontSize: '1.15rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  {showAllResidents
+                    ? `All Resident Users (${sortedResidents.length})`
+                    : 'Resident Directory (First 10 Apartments)'}
+                </h2>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '0.85rem',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  Click any resident or apartment to view all their tickets,
+                  suspend access, or remove moved-out tenants.
+                </p>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '0.6rem',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                }}
+              >
+                {showAllResidents && (
+                  <input
+                    type="text"
+                    className="ph-input"
+                    style={{
+                      width: '210px',
+                      padding: '0.45rem 0.75rem',
+                      fontSize: '0.82rem',
+                    }}
+                    placeholder="Search unit, name, phone..."
+                    value={residentSearch}
+                    onChange={(e) => setResidentSearch(e.target.value)}
+                  />
+                )}
+
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ padding: '0.45rem 0.85rem', fontSize: '0.82rem' }}
+                  onClick={() => {
+                    setShowAllResidents((prev) => !prev);
+                    setResidentSearch('');
+                  }}
+                >
+                  {showAllResidents
+                    ? '← Show First 10 Apartments'
+                    : `All Users (${sortedResidents.length}) →`}
+                </button>
+              </div>
+            </div>
+
+            {displayedResidents.length === 0 ? (
+              <p
+                style={{
+                  fontSize: '0.86rem',
+                  color: 'var(--text-secondary)',
+                  margin: 0,
+                }}
+              >
+                No resident accounts match your current view.
+              </p>
+            ) : (
+              <div className="ph-table-wrap">
+                <table className="ph-table" style={{ fontSize: '0.85rem' }}>
+                  <thead>
+                    <tr>
+                      <th style={{ width: '40px' }}>#</th>
+                      <th>Apartment</th>
+                      <th>Resident Name</th>
+                      <th>Email</th>
+                      <th>Phone</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {displayedResidents.map((res, index) => (
+                      <tr
+                        key={res.id}
+                        onClick={() => setSelectedResident(res)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <td
+                          style={{
+                            fontWeight: 700,
+                            color: 'var(--text-secondary)',
+                            fontSize: '0.8rem',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {index + 1}
+                        </td>
+                        <td
+                          style={{
+                            fontWeight: 700,
+                            color: 'var(--accent-gold)',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {res.unit}
+                        </td>
+                        <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          {res.name}
+                        </td>
+                        <td>{res.email}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{res.phone}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span
+                            style={{
+                              padding: '0.2rem 0.55rem',
+                              borderRadius: '999px',
+                              fontSize: '0.74rem',
+                              fontWeight: 600,
+                              background:
+                                res.status === 'active'
+                                  ? 'rgba(16, 185, 129, 0.14)'
+                                  : 'rgba(239, 68, 68, 0.14)',
+                              color:
+                                res.status === 'active' ? '#34D399' : '#F87171',
+                            }}
+                          >
+                            {res.status === 'active' ? 'Active' : 'Suspended'}
+                          </span>
+                        </td>
+                        <td
+                          style={{ whiteSpace: 'nowrap' }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div style={{ display: 'flex', gap: '0.45rem' }}>
+                            <button
+                              type="button"
+                              className="btn-ghost"
+                              style={{
+                                padding: '0.35rem 0.7rem',
+                                fontSize: '0.76rem',
+                              }}
+                              onClick={() => setSelectedResident(res)}
+                            >
+                              Tickets
+                            </button>
+
+                            <button
+                              type="button"
+                              className="btn-ghost"
+                              style={{
+                                padding: '0.35rem 0.7rem',
+                                fontSize: '0.76rem',
+                              }}
+                              onClick={() =>
+                                onToggleAccountStatus &&
+                                onToggleAccountStatus(res.id)
+                              }
+                            >
+                              {res.status === 'active' ? 'Suspend' : 'Activate'}
+                            </button>
+
+                            <button
+                              type="button"
+                              className="btn-ghost"
+                              style={{
+                                padding: '0.35rem 0.7rem',
+                                fontSize: '0.76rem',
+                                color: '#F87171',
+                                borderColor: 'rgba(248, 113, 113, 0.35)',
+                              }}
+                              onClick={() => handleRemoveResident(res)}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>

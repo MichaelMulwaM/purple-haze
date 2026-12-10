@@ -179,7 +179,13 @@ function SuperAdminLogsPage({
                   flexWrap: 'wrap',
                 }}
               >
-                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
+                <span
+                  style={{
+                    fontSize: '1.15rem',
+                    fontWeight: 800,
+                    color: 'var(--accent-gold)',
+                  }}
+                >
                   {inspectedTicket.id}
                 </span>
                 <span
@@ -205,7 +211,13 @@ function SuperAdminLogsPage({
               <StatusBadge status={inspectedTicket.status} />
             </div>
 
-            <h1 style={{ margin: '0 0 1rem', fontSize: 'clamp(1.35rem, 3vw, 1.7rem)', fontWeight: 700 }}>
+            <h1
+              style={{
+                margin: '0 0 1rem',
+                fontSize: 'clamp(1.35rem, 3vw, 1.7rem)',
+                fontWeight: 700,
+              }}
+            >
               {inspectedTicket.title}
             </h1>
 
@@ -241,7 +253,13 @@ function SuperAdminLogsPage({
               </div>
               <div>
                 <div className="ph-label">CONTACT PHONE</div>
-                <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--accent-gold)' }}>
+                <div
+                  style={{
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    color: 'var(--accent-gold)',
+                  }}
+                >
                   {inspectedTicket.contactPhone || 'Not provided'}
                 </div>
               </div>
@@ -249,7 +267,9 @@ function SuperAdminLogsPage({
 
             {inspectedTicket.photoUrl && (
               <div style={{ marginBottom: '1.3rem' }}>
-                <div className="ph-label">ATTACHED PHOTO ({inspectedTicket.photoName})</div>
+                <div className="ph-label">
+                  ATTACHED PHOTO ({inspectedTicket.photoName})
+                </div>
                 <div
                   style={{
                     borderRadius: '12px',
@@ -310,7 +330,9 @@ function SuperAdminLogsPage({
             </div>
 
             <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>Caretaker Note:</strong>{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>
+                Caretaker Note:
+              </strong>{' '}
               {inspectedTicket.caretakerNote || 'None'}
             </div>
           </div>
@@ -362,26 +384,25 @@ function SuperAdminLogsPage({
   );
 
   return (
-    <section style={{ padding: '1.75rem 0 3rem' }}>
+    <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '1rem',
-            marginBottom: '1.4rem',
-          }}
-        >
+        {/* Personalized Top Workspace Header */}
+        <div className="ph-workspace-topbar">
           <div>
-            <span className="ph-eyebrow" style={{ marginBottom: '0.3rem' }}>
-              PROPERTY OWNER RECORDS • KILELESHWA, NAIROBI
-            </span>
+            <div className="ph-workspace-meta">
+              <span className="ph-role-pill">
+                Audit Archive • Kileleshwa, Nairobi
+              </span>
+              <span
+                style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}
+              >
+                {tickets.length} total records across all periods
+              </span>
+            </div>
             <h1
               style={{
                 margin: 0,
-                fontSize: 'clamp(1.45rem, 3vw, 1.8rem)',
+                fontSize: 'clamp(1.35rem, 2.6vw, 1.7rem)',
                 fontWeight: 700,
                 letterSpacing: '-0.02em',
               }}
@@ -390,12 +411,13 @@ function SuperAdminLogsPage({
             </h1>
             <p
               style={{
-                margin: '0.25rem 0 0',
-                fontSize: '0.88rem',
+                margin: '0.2rem 0 0',
+                fontSize: '0.84rem',
                 color: 'var(--text-secondary)',
               }}
             >
-              Full chronological record of all resident and visitor maintenance requests across Purple Haze.
+              Chronological record of all resident and visitor maintenance
+              requests across Purple Haze.
             </p>
           </div>
 
@@ -404,16 +426,16 @@ function SuperAdminLogsPage({
               <button
                 type="button"
                 className="btn-ghost"
-                style={{ padding: '0.55rem 0.95rem', fontSize: '0.82rem' }}
+                style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
                 onClick={onBackToOverview}
               >
-                ← Executive Overview
+                ← Dashboard & KPIs
               </button>
             )}
             <button
               type="button"
               className="btn-gold"
-              style={{ padding: '0.55rem 1rem', fontSize: '0.82rem' }}
+              style={{ padding: '0.48rem 0.95rem', fontSize: '0.8rem' }}
               onClick={handleExportCsv}
             >
               Export Monthly Log (CSV)
@@ -421,68 +443,106 @@ function SuperAdminLogsPage({
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-            gap: '1rem',
-            marginBottom: '1.4rem',
-          }}
-        >
+        {/* 4 KPI Cards (Single Row on Desktop) */}
+        <div className="ph-kpi-grid-4">
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div
+              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+            >
               PERIOD SUBMISSIONS
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+            <div
+              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+            >
               {filteredLogs.length}{' '}
-              <span style={{ fontSize: '0.76rem', color: 'var(--accent-gold)', fontWeight: 600 }}>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  color: 'var(--accent-gold)',
+                  fontWeight: 600,
+                }}
+              >
                 Records
               </span>
             </div>
           </div>
 
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div
+              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+            >
               RESOLVED RATE
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+            <div
+              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+            >
               78.5%{' '}
-              <span style={{ fontSize: '0.76rem', color: '#34D399', fontWeight: 600 }}>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  color: '#34D399',
+                  fontWeight: 600,
+                }}
+              >
                 +4.2% vs Nov
               </span>
             </div>
           </div>
 
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div
+              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+            >
               AVG TURNAROUND
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+            <div
+              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+            >
               3.8h{' '}
-              <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  color: 'var(--text-secondary)',
+                  fontWeight: 500,
+                }}
+              >
                 Target {'<'} 5h
               </span>
             </div>
           </div>
 
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div
+              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+            >
               URGENT PENDING
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+            <div
+              style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}
+            >
               {
                 tickets.filter(
                   (t) => t.urgency === 'Emergency' || t.urgency === 'High'
                 ).length
               }{' '}
-              <span style={{ fontSize: '0.76rem', color: '#F87171', fontWeight: 600 }}>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  color: '#F87171',
+                  fontWeight: 600,
+                }}
+              >
                 Priority items
               </span>
             </div>
           </div>
         </div>
 
-        <div className="ph-card" style={{ padding: '1.35rem', marginBottom: '1.4rem' }}>
+        {/* Archive Card & Scrollable Table */}
+        <div
+          className="ph-card"
+          style={{ padding: '1.35rem', marginBottom: '1.4rem' }}
+        >
           <div
             style={{
               display: 'flex',
@@ -522,7 +582,7 @@ function SuperAdminLogsPage({
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
               gap: '0.65rem',
               marginBottom: '1rem',
             }}
@@ -549,7 +609,9 @@ function SuperAdminLogsPage({
               onChange={(e) => setZoneFilter(e.target.value)}
             >
               <option value="All">All Zones</option>
-              <option value="Apartment / Unit (Private)">Apartment / Unit</option>
+              <option value="Apartment / Unit (Private)">
+                Apartment / Unit
+              </option>
               <option value="Common Areas">Common Areas</option>
               <option value="Parking & Generator">Parking & Generator</option>
               <option value="Gym & Pool">Gym & Pool</option>
@@ -579,25 +641,11 @@ function SuperAdminLogsPage({
             </button>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
-            <table
-              className="ph-table"
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                textAlign: 'left',
-              }}
-            >
+          <div className="ph-table-wrap">
+            <table className="ph-table">
               <thead>
-                <tr
-                  style={{
-                    borderBottom: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                    fontSize: '0.72rem',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  <th style={{ width: '42px' }}>#</th>
+                <tr>
+                  <th style={{ width: '40px' }}>#</th>
                   <th>ID</th>
                   <th>Source</th>
                   <th>Reported By / Unit</th>
@@ -612,7 +660,10 @@ function SuperAdminLogsPage({
                   <tr>
                     <td
                       colSpan={8}
-                      style={{ padding: '1.2rem', color: 'var(--text-secondary)' }}
+                      style={{
+                        padding: '1.2rem',
+                        color: 'var(--text-secondary)',
+                      }}
                     >
                       No records found for this month/filter.
                     </td>
@@ -624,10 +675,7 @@ function SuperAdminLogsPage({
                       <tr
                         key={t.id}
                         onClick={() => setInspectedTicket(t)}
-                        style={{
-                          borderBottom: '1px solid var(--border-subtle)',
-                          cursor: 'pointer',
-                        }}
+                        style={{ cursor: 'pointer' }}
                       >
                         <td
                           style={{
@@ -659,7 +707,9 @@ function SuperAdminLogsPage({
                               background: isVisitor
                                 ? 'rgba(212, 175, 55, 0.14)'
                                 : 'rgba(139, 92, 246, 0.14)',
-                              color: isVisitor ? 'var(--accent-gold)' : '#C4B5FD',
+                              color: isVisitor
+                                ? 'var(--accent-gold)'
+                                : '#C4B5FD',
                               border: isVisitor
                                 ? '1px solid rgba(212, 175, 55, 0.35)'
                                 : '1px solid rgba(139, 92, 246, 0.3)',
@@ -668,16 +718,21 @@ function SuperAdminLogsPage({
                             {isVisitor ? 'Visitor' : 'Resident'}
                           </span>
                         </td>
-                        <td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
                           <div style={{ fontWeight: 600, fontSize: '0.84rem' }}>
                             {t.submittedBy || 'Resident'}
                           </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                          <div
+                            style={{
+                              fontSize: '0.75rem',
+                              color: 'var(--text-secondary)',
+                            }}
+                          >
                             {t.unit || t.zone}
                           </div>
                         </td>
                         <td>
-                          <div style={{ fontWeight: 600 }}>
+                          <div className="ph-table-summary-title">
                             {t.title}{' '}
                             {(t.photoUrl || t.photoName) && (
                               <span
@@ -691,14 +746,12 @@ function SuperAdminLogsPage({
                               </span>
                             )}
                           </div>
-                          <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                            {t.zone}
-                          </div>
+                          <div className="ph-table-summary-sub">{t.zone}</div>
                         </td>
-                        <td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
                           <UrgencyBadge urgency={t.urgency} />
                         </td>
-                        <td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
                           <StatusBadge status={t.status} />
                         </td>
                         <td
@@ -719,15 +772,18 @@ function SuperAdminLogsPage({
           </div>
         </div>
 
+        {/* Distribution & SLA Charts */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
             gap: '1.2rem',
           }}
         >
           <div className="ph-card" style={{ padding: '1.35rem' }}>
-            <div style={{ fontWeight: 700, fontSize: '1rem' }}>Issue Distribution</div>
+            <div style={{ fontWeight: 700, fontSize: '1rem' }}>
+              Issue Distribution
+            </div>
             <div
               style={{
                 fontSize: '0.8rem',
@@ -738,7 +794,13 @@ function SuperAdminLogsPage({
               Category breakdown across Purple Haze
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                marginBottom: '1rem',
+              }}
+            >
               <svg
                 width="144"
                 height="144"
@@ -810,16 +872,20 @@ function SuperAdminLogsPage({
               }}
             >
               <div>
-                <span style={{ color: '#D4AF37' }}>●</span> Plumbing ({plumbingPct}%)
+                <span style={{ color: '#D4AF37' }}>●</span> Plumbing (
+                {plumbingPct}%)
               </div>
               <div>
-                <span style={{ color: '#A78BFA' }}>●</span> Electrical ({electricalPct}%)
+                <span style={{ color: '#A78BFA' }}>●</span> Electrical (
+                {electricalPct}%)
               </div>
               <div>
-                <span style={{ color: '#F59E0B' }}>●</span> Lifts & Gym ({liftsPct}%)
+                <span style={{ color: '#F59E0B' }}>●</span> Lifts & Gym (
+                {liftsPct}%)
               </div>
               <div>
-                <span style={{ color: '#34D399' }}>●</span> Others ({othersPct}%)
+                <span style={{ color: '#34D399' }}>●</span> Others ({othersPct}
+                %)
               </div>
             </div>
           </div>
@@ -834,7 +900,9 @@ function SuperAdminLogsPage({
             }}
           >
             <div>
-              <div style={{ fontWeight: 700, fontSize: '1rem' }}>SLA Response Metrics</div>
+              <div style={{ fontWeight: 700, fontSize: '1rem' }}>
+                SLA Response Metrics
+              </div>
               <div
                 style={{
                   fontSize: '0.8rem',
@@ -845,7 +913,13 @@ function SuperAdminLogsPage({
                 Target resolution vs actual
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.9rem',
+                }}
+              >
                 <div>
                   <div
                     style={{
@@ -948,7 +1022,9 @@ function SuperAdminLogsPage({
               }}
             >
               REGISTERED STAFF ACCOUNTS:{' '}
-              <strong style={{ color: 'var(--text-primary)' }}>{staffList.length}</strong>
+              <strong style={{ color: 'var(--text-primary)' }}>
+                {staffList.length}
+              </strong>
             </div>
           </div>
         </div>
