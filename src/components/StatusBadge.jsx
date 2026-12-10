@@ -1,12 +1,16 @@
 import React, { memo } from 'react';
 
 export const StatusBadge = memo(function StatusBadge({ status }) {
-  const isSolved = status === 'Solved';
-  return (
-    <span className={`badge ${isSolved ? 'badge-solved' : 'badge-active'}`}>
-      {status}
-    </span>
-  );
+  const normalized = status || 'Pending';
+  let variantClass = 'badge-active';
+
+  if (normalized === 'Solved') {
+    variantClass = 'badge-solved';
+  } else if (normalized === 'Reopened') {
+    variantClass = 'badge-urgent';
+  }
+
+  return <span className={`badge ${variantClass}`}>{normalized}</span>;
 });
 
 export default StatusBadge;
