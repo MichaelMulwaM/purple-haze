@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
 import PaginationControls from '../components/PaginationControls';
-import WorkspaceQuickActions from '../components/WorkspaceQuickActions';
 import { formatTicketTimestamp } from '../utils/formatDate';
 
 const PAGE_SIZE = 8;
@@ -12,7 +11,6 @@ function SuperAdminResidentsPage({
   accounts = [],
   onToggleAccountStatus,
   onDeleteResidentAccount,
-  onSignOut,
 }) {
   const [residentSearch, setResidentSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -150,7 +148,9 @@ function SuperAdminResidentsPage({
           </div>
 
           <div className="ph-card" style={{ padding: '1.4rem' }}>
-            <h2 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}>
+            <h2
+              style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}
+            >
               Tickets Logged by {selectedResident.name} ({residentTickets.length})
             </h2>
 
@@ -271,8 +271,6 @@ function SuperAdminResidentsPage({
               remove moved-out tenants.
             </p>
           </div>
-
-          <WorkspaceQuickActions onSignOut={onSignOut} />
         </div>
 
         <div className="ph-card" style={{ padding: '1.5rem' }}>
@@ -389,13 +387,13 @@ function SuperAdminResidentsPage({
                         style={{ whiteSpace: 'nowrap' }}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div style={{ display: 'flex', gap: '0.45rem' }}>
+                        <div style={{ display: 'flex', gap: '0.4rem' }}>
                           <button
                             type="button"
                             className="btn-ghost"
                             style={{
-                              padding: '0.35rem 0.7rem',
-                              fontSize: '0.76rem',
+                              padding: '0.32rem 0.62rem',
+                              fontSize: '0.74rem',
                             }}
                             onClick={() => {
                               setSelectedResident(res);
@@ -409,8 +407,8 @@ function SuperAdminResidentsPage({
                             type="button"
                             className="btn-ghost"
                             style={{
-                              padding: '0.35rem 0.7rem',
-                              fontSize: '0.76rem',
+                              padding: '0.32rem 0.62rem',
+                              fontSize: '0.74rem',
                             }}
                             onClick={() =>
                               onToggleAccountStatus &&
@@ -424,8 +422,8 @@ function SuperAdminResidentsPage({
                             type="button"
                             className="btn-ghost"
                             style={{
-                              padding: '0.35rem 0.7rem',
-                              fontSize: '0.76rem',
+                              padding: '0.32rem 0.62rem',
+                              fontSize: '0.74rem',
                               color: '#F87171',
                               borderColor: 'rgba(248, 113, 113, 0.35)',
                             }}
