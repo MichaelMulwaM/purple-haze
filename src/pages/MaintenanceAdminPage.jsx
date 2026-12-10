@@ -1,7 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import StatusBadge from '../components/StatusBadge';
 import UrgencyBadge from '../components/UrgencyBadge';
+import PaginationControls from '../components/PaginationControls';
+import WorkspaceQuickActions from '../components/WorkspaceQuickActions';
 import { formatTicketTimestamp } from '../utils/formatDate';
+
+const PAGE_SIZE = 8;
 
 const STATUS_OPTIONS = ['Pending', 'In Progress', 'Needs Follow-Up', 'Solved'];
 
@@ -27,22 +31,26 @@ function MaintenanceAdminPage({
   onUpdateTicket,
   viewMode: controlledViewMode,
   onViewModeChange,
+  onSignOut,
 }) {
-  // 'recent8' | 'pending8' | 'pendingAll' | 'byMonth'
-  const [internalViewMode, setInternalViewMode] = useState('recent8');
+  // 'queue' | 'pending' | 'byMonth'
+  const [internalViewMode, setInternalViewMode] = useState('queue');
   const viewMode = controlledViewMode || internalViewMode;
   const setViewMode = (nextMode) => {
     setInternalViewMode(nextMode);
+    setCurrentPage(1);
     if (onViewModeChange) {
       onViewModeChange(nextMode);
     }
   };
 
   const [monthFilter, setMonthFilter] = useState('All');
-  const [sourceFilter, setSourceFilter] = useState('All'); // 'All' | 'Resident' | 'Visitor'
+  const [sourceFilter, setSourceFilter] = useState('All');
   const [zoneFilter, setZoneFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+
   const [selectedId, setSelectedId] = useState(null);
   const [showFullPhoto, setShowFullPhoto] = useState(false);
 
@@ -51,47 +59,54 @@ function MaintenanceAdminPage({
   const [caretakerCommentDraft, setCaretakerCommentDraft] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
 
-  const availableMonths = Array.from(
-    new Set(tickets.map((t) => t.monthKey || '2026-12'))
+  const availableMonths = useMemo(
+    () => Array.from(new Set(tickets.map((t) => t.monthKey || '2026-12'))),
+    [tickets]
   );
 
-  const isPendingMode = viewMode === 'pending8' || viewMode === 'pendingAll';
+  const isPendingMode = viewMode === 'pending';
   const effectiveStatusFilter = isPendingMode ? 'Pending' : statusFilter;
 
-  const filtered = tickets.filter((t) => {
-    const tMonth = t.monthKey || '2026-12';
-    const tSource = t.source || 'Resident';
-    const matchesMonth =
-      viewMode !== 'byMonth' || monthFilter === 'All' || tMonth === monthFilter;
-    const matchesSource = sourceFilter === 'All' || tSource === sourceFilter;
-    const matchesZone = zoneFilter === 'All' || t.zone === zoneFilter;
-    const matchesStatus =
-      effectiveStatusFilter === 'All' || t.status === effectiveStatusFilter;
-    const q = search.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      (t.title || '').toLowerCase().includes(q) ||
-      (t.id || '').toLowerCase().includes(q) ||
-      (t.unit && t.unit.toLowerCase().includes(q));
-    return (
-      matchesMonth &&
-      matchesSource &&
-      matchesZone &&
-      matchesStatus &&
-      matchesSearch
-    );
-  });
+  const filtered = useMemo(() => {
+    return tickets.filter((t) => {
+      const tMonth = t.monthKey || '2026-12';
+      const tSource = t.source || 'Resident';
+      const matchesMonth =
+        viewMode !== 'byMonth' ||
+        monthFilter === 'All' ||
+        tMonth === monthFilter;
+      const matchesSource = sourceFilter === 'All' || tSource === sourceFilter;
+      const matchesZone = zoneFilter === 'All' || t.zone === zoneFilter;
+      const matchesStatus =
+        effectiveStatusFilter === 'All' || t.status === effectiveStatusFilter;
+      const q = search.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        (t.title || '').toLowerCase().includes(q) ||
+        (t.id || '').toLowerCase().includes(q) ||
+        (t.unit && t.unit.toLowerCase().includes(q));
+      return (
+        matchesMonth &&
+        matchesSource &&
+        matchesZone &&
+        matchesStatus &&
+        matchesSearch
+      );
+    });
+  }, [
+    tickets,
+    viewMode,
+    monthFilter,
+    sourceFilter,
+    zoneFilter,
+    effectiveStatusFilter,
+    search,
+  ]);
 
-  const capAtEight = viewMode === 'recent8' || viewMode === 'pending8';
-  const displayedTickets = capAtEight ? filtered.slice(0, 8) : filtered;
-  const hasOverflowEight = capAtEight && filtered.length > 8;
-
-  const groupedByMonth = displayedTickets.reduce((acc, ticket) => {
-    const key = ticket.monthKey || '2026-12';
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(ticket);
-    return acc;
-  }, {});
+  const paginatedTickets = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, currentPage]);
 
   const selectedTicket = selectedId
     ? tickets.find((t) => t.id === selectedId) || null
@@ -321,7 +336,8 @@ function MaintenanceAdminPage({
               <div>
                 <div className="ph-label">REPORTED BY</div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                  {selectedTicket.submittedBy || 'Resident'} ({selectedTicket.unit})
+                  {selectedTicket.submittedBy || 'Resident'} (
+                  {selectedTicket.unit})
                 </div>
               </div>
               <div>
@@ -358,7 +374,9 @@ function MaintenanceAdminPage({
                 <span className="ph-label" style={{ margin: 0 }}>
                   ATTACHED PHOTO
                 </span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                <span
+                  style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}
+                >
                   {selectedTicket.photoName || 'No photo attached'}
                 </span>
               </div>
@@ -444,7 +462,13 @@ function MaintenanceAdminPage({
                 <div className="ph-label" style={{ color: '#A78BFA' }}>
                   ↳ FOLLOW-UP THREAD & CARETAKER COMMENTS ({followUps.length})
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.55rem',
+                  }}
+                >
                   {followUps.map((fu, idx) => {
                     const isCaretakerComment = fu.authorRole === 'caretaker';
                     const commenterName =
@@ -488,7 +512,13 @@ function MaintenanceAdminPage({
                               ? `CARETAKER • ${commenterName}`
                               : `RESIDENT • ${commenterName}`}
                           </span>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.4rem',
+                            }}
+                          >
                             {fu.reopened && (
                               <span
                                 style={{
@@ -542,12 +572,18 @@ function MaintenanceAdminPage({
                   <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>
                     UPDATE TICKET STATUS & NOTES
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  <div
+                    style={{
+                      fontSize: '0.78rem',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
                     Posting as{' '}
                     <strong style={{ color: 'var(--accent-gold)' }}>
                       {activeCaretakerName}
                     </strong>{' '}
-                    — caretaker comments are stamped with your name on the ticket.
+                    — caretaker comments are stamped with your name on the
+                    ticket.
                   </div>
                 </div>
                 <span
@@ -567,7 +603,11 @@ function MaintenanceAdminPage({
 
               <form
                 onSubmit={handleSaveUpdate}
-                style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.9rem',
+                }}
               >
                 <div>
                   <label className="ph-label" htmlFor="dossier-status">
@@ -602,7 +642,10 @@ function MaintenanceAdminPage({
                 </div>
 
                 <div>
-                  <label className="ph-label" htmlFor="dossier-caretaker-comment">
+                  <label
+                    className="ph-label"
+                    htmlFor="dossier-caretaker-comment"
+                  >
                     ADD CARETAKER FOLLOW-UP COMMENT ({activeCaretakerName})
                   </label>
                   <input
@@ -649,170 +692,25 @@ function MaintenanceAdminPage({
   }
 
   const pendingCount = tickets.filter((t) => t.status === 'Pending').length;
-  const inProgressCount = tickets.filter((t) => t.status === 'In Progress').length;
-  const followUpCount = tickets.filter((t) => t.status === 'Needs Follow-Up').length;
+  const inProgressCount = tickets.filter(
+    (t) => t.status === 'In Progress'
+  ).length;
+  const followUpCount = tickets.filter(
+    (t) => t.status === 'Needs Follow-Up'
+  ).length;
   const solvedCount = tickets.filter((t) => t.status === 'Solved').length;
-
-  const renderTicketRows = (rows) => (
-    <div className="ph-table-wrap">
-      <table className="ph-table">
-        <thead>
-          <tr>
-            <th style={{ width: '40px' }}>#</th>
-            <th>ID</th>
-            <th>Zone / Unit</th>
-            <th>Source</th>
-            <th>Issue Summary</th>
-            <th>Urgency</th>
-            <th>Status</th>
-            <th>Logged</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={8} style={{ padding: '1.25rem', color: 'var(--text-secondary)' }}>
-                No tickets match the current filters.
-              </td>
-            </tr>
-          ) : (
-            rows.map((t, index) => {
-              const isVisitor = t.source === 'Visitor';
-              const latestNote =
-                Array.isArray(t.followUps) && t.followUps.length > 0
-                  ? t.followUps[t.followUps.length - 1]
-                  : null;
-              const latestPrefix =
-                latestNote?.authorRole === 'caretaker'
-                  ? `Caretaker (${latestNote.author})`
-                  : latestNote?.author || 'Follow-up';
-
-              return (
-                <tr
-                  key={t.id}
-                  onClick={() => setSelectedId(t.id)}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <td
-                    style={{
-                      fontWeight: 700,
-                      color: 'var(--text-secondary)',
-                      whiteSpace: 'nowrap',
-                      fontSize: '0.8rem',
-                    }}
-                  >
-                    {index + 1}
-                  </td>
-                  <td
-                    style={{
-                      fontWeight: 700,
-                      color: 'var(--accent-gold)',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    #{t.id}
-                  </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <span
-                      style={{
-                        fontSize: '0.74rem',
-                        fontWeight: 600,
-                        padding: '0.22rem 0.5rem',
-                        borderRadius: '6px',
-                        background: 'var(--bg-canvas)',
-                        border: '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      {t.unit || t.zone}
-                    </span>
-                  </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <span
-                      style={{
-                        fontSize: '0.7rem',
-                        fontWeight: 700,
-                        letterSpacing: '0.04em',
-                        padding: '0.2rem 0.5rem',
-                        borderRadius: '999px',
-                        background: isVisitor
-                          ? 'rgba(212, 175, 55, 0.14)'
-                          : 'rgba(139, 92, 246, 0.14)',
-                        color: isVisitor ? 'var(--accent-gold)' : '#C4B5FD',
-                        border: isVisitor
-                          ? '1px solid rgba(212, 175, 55, 0.35)'
-                          : '1px solid rgba(139, 92, 246, 0.3)',
-                      }}
-                    >
-                      {isVisitor ? 'Visitor' : 'Resident'}
-                    </span>
-                  </td>
-                  <td>
-                    <div className="ph-table-summary-title">
-                      {t.title}{' '}
-                      {(t.photoUrl || t.photoName) && (
-                        <span
-                          style={{
-                            fontSize: '0.72rem',
-                            color: 'var(--accent-gold)',
-                            marginLeft: '0.35rem',
-                          }}
-                        >
-                          [Photo]
-                        </span>
-                      )}
-                      {t.reopenedAt && (
-                        <span
-                          style={{
-                            fontSize: '0.7rem',
-                            fontWeight: 700,
-                            color: 'var(--accent-gold)',
-                            marginLeft: '0.4rem',
-                          }}
-                        >
-                          [Reopened]
-                        </span>
-                      )}
-                    </div>
-                    <div className="ph-table-summary-sub">
-                      {t.zone}
-                      {latestNote
-                        ? ` • ${latestPrefix}: “${latestNote.note}”`
-                        : ''}
-                    </div>
-                  </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <UrgencyBadge urgency={t.urgency} />
-                  </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <StatusBadge status={t.status} />
-                  </td>
-                  <td
-                    style={{
-                      color: 'var(--text-secondary)',
-                      whiteSpace: 'nowrap',
-                      fontSize: '0.78rem',
-                    }}
-                  >
-                    {formatTicketTimestamp(t)}
-                  </td>
-                </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
 
   return (
     <section style={{ padding: '1.5rem 0 3rem' }}>
       <div className="ph-container">
-        {/* Personalized Top Workspace Header */}
+        {/* Personalized Top Workspace Header with Light Mode & Sign Out */}
         <div className="ph-workspace-topbar">
           <div>
             <div className="ph-workspace-meta">
               <span className="ph-role-pill">Caretaker Desk • Kileleshwa</span>
-              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              <span
+                style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}
+              >
                 {pendingCount} pending • {followUpCount} follow-up
               </span>
             </div>
@@ -833,18 +731,19 @@ function MaintenanceAdminPage({
                 color: 'var(--text-secondary)',
               }}
             >
-              Prioritize pending issues, update repair statuses, and inspect full ticket details.
+              Prioritize pending issues, update repair statuses, and inspect
+              full ticket details.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+          <WorkspaceQuickActions onSignOut={onSignOut}>
             <button
               type="button"
               className="btn-ghost"
               style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
               onClick={() => {
                 setStatusFilter('Pending');
-                setViewMode('pending8');
+                setViewMode('pending');
               }}
             >
               Pending Queue ({pendingCount})
@@ -852,7 +751,7 @@ function MaintenanceAdminPage({
             <button
               type="button"
               className="btn-gold"
-              style={{ padding: '0.48rem 0.95rem', fontSize: '0.8rem' }}
+              style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
               onClick={() => {
                 setStatusFilter('All');
                 setViewMode('byMonth');
@@ -860,16 +759,16 @@ function MaintenanceAdminPage({
             >
               All Tickets ({tickets.length})
             </button>
-          </div>
+          </WorkspaceQuickActions>
         </div>
 
-        {/* 4 Summary Cards (Single Row on Desktop) */}
+        {/* 4 Summary Cards */}
         <div className="ph-kpi-grid-4">
           <div
             className="ph-card"
             onClick={() => {
               setStatusFilter('Pending');
-              setViewMode('pending8');
+              setViewMode('pending');
             }}
             style={{
               padding: '1.15rem',
@@ -877,7 +776,13 @@ function MaintenanceAdminPage({
               borderColor: isPendingMode ? 'var(--border-gold)' : undefined,
             }}
           >
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: 'var(--text-secondary)',
+              }}
+            >
               PENDING
             </div>
             <div
@@ -889,43 +794,103 @@ function MaintenanceAdminPage({
               }}
             >
               {pendingCount}{' '}
-              <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 600,
+                  color: 'var(--text-secondary)',
+                }}
+              >
                 TICKETS
               </span>
             </div>
           </div>
 
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: 'var(--text-secondary)',
+              }}
+            >
               IN PROGRESS
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+            <div
+              style={{
+                fontSize: '1.75rem',
+                fontWeight: 800,
+                marginTop: '0.2rem',
+              }}
+            >
               {inProgressCount}{' '}
-              <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 600,
+                  color: 'var(--text-secondary)',
+                }}
+              >
                 ACTIVE
               </span>
             </div>
           </div>
 
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: 'var(--text-secondary)',
+              }}
+            >
               NEEDS FOLLOW-UP
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+            <div
+              style={{
+                fontSize: '1.75rem',
+                fontWeight: 800,
+                marginTop: '0.2rem',
+              }}
+            >
               {followUpCount}{' '}
-              <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 600,
+                  color: 'var(--text-secondary)',
+                }}
+              >
                 BLOCKED
               </span>
             </div>
           </div>
 
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: 'var(--text-secondary)',
+              }}
+            >
               SOLVED
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: 800, marginTop: '0.2rem' }}>
+            <div
+              style={{
+                fontSize: '1.75rem',
+                fontWeight: 800,
+                marginTop: '0.2rem',
+              }}
+            >
               {solvedCount}{' '}
-              <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 600,
+                  color: 'var(--text-secondary)',
+                }}
+              >
                 CLOSED
               </span>
             </div>
@@ -946,14 +911,14 @@ function MaintenanceAdminPage({
           <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
             <button
               type="button"
-              className={viewMode === 'recent8' ? 'btn-gold' : 'btn-ghost'}
+              className={viewMode === 'queue' ? 'btn-gold' : 'btn-ghost'}
               style={{ padding: '0.48rem 0.95rem', fontSize: '0.82rem' }}
               onClick={() => {
-                setViewMode('recent8');
+                setViewMode('queue');
                 setStatusFilter('All');
               }}
             >
-              8 Recent Tickets
+              Maintenance Queue ({tickets.length})
             </button>
             <button
               type="button"
@@ -961,10 +926,10 @@ function MaintenanceAdminPage({
               style={{ padding: '0.48rem 0.95rem', fontSize: '0.82rem' }}
               onClick={() => {
                 setStatusFilter('Pending');
-                setViewMode('pending8');
+                setViewMode('pending');
               }}
             >
-              All Pending Tickets ({pendingCount})
+              Pending Only ({pendingCount})
             </button>
             <button
               type="button"
@@ -975,34 +940,39 @@ function MaintenanceAdminPage({
                 setViewMode('byMonth');
               }}
             >
-              All Tickets by Month ({tickets.length})
+              Filter by Month ({tickets.length})
             </button>
           </div>
 
           <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-            {viewMode === 'pending8'
-              ? `Showing most recent 8 of ${filtered.length} pending tickets`
-              : viewMode === 'pendingAll'
-                ? `Showing all ${filtered.length} pending tickets`
-                : 'Click any ticket to open full details & attached photo'}
+            Click any ticket to open full details & attached photo
           </span>
         </div>
 
         {/* Filters */}
-        <div className="ph-card" style={{ padding: '1.15rem', marginBottom: '1.15rem' }}>
+        <div
+          className="ph-card"
+          style={{ padding: '1.15rem', marginBottom: '1.15rem' }}
+        >
           <div className="ph-filter-grid-4">
             <input
               type="text"
               className="ph-input"
               placeholder="Search ID, title, or unit..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
             />
 
             <select
               className="ph-input"
               value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value)}
+              onChange={(e) => {
+                setSourceFilter(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="All">All Sources (Residents & Visitors)</option>
               <option value="Resident">Resident Tickets</option>
@@ -1012,10 +982,15 @@ function MaintenanceAdminPage({
             <select
               className="ph-input"
               value={zoneFilter}
-              onChange={(e) => setZoneFilter(e.target.value)}
+              onChange={(e) => {
+                setZoneFilter(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="All">All Zones</option>
-              <option value="Apartment / Unit (Private)">Apartment / Unit</option>
+              <option value="Apartment / Unit (Private)">
+                Apartment / Unit
+              </option>
               <option value="Common Areas">Common Areas</option>
               <option value="Parking & Generator">Parking & Generator</option>
               <option value="Gym & Pool">Gym & Pool</option>
@@ -1027,10 +1002,11 @@ function MaintenanceAdminPage({
               onChange={(e) => {
                 const nextStatus = e.target.value;
                 setStatusFilter(nextStatus);
+                setCurrentPage(1);
                 if (nextStatus === 'Pending') {
-                  setViewMode('pending8');
+                  setViewMode('pending');
                 } else if (isPendingMode) {
-                  setViewMode('recent8');
+                  setViewMode('queue');
                 }
               }}
             >
@@ -1056,108 +1032,203 @@ function MaintenanceAdminPage({
                 type="button"
                 className={monthFilter === 'All' ? 'btn-gold' : 'btn-ghost'}
                 style={{ padding: '0.38rem 0.75rem', fontSize: '0.76rem' }}
-                onClick={() => setMonthFilter('All')}
+                onClick={() => {
+                  setMonthFilter('All');
+                  setCurrentPage(1);
+                }}
               >
-                All Months
+                All Months ({tickets.length})
               </button>
-              {availableMonths.map((mk) => (
-                <button
-                  key={mk}
-                  type="button"
-                  className={monthFilter === mk ? 'btn-gold' : 'btn-ghost'}
-                  style={{ padding: '0.38rem 0.75rem', fontSize: '0.76rem' }}
-                  onClick={() => setMonthFilter(mk)}
-                >
-                  {getMonthLabel(mk)}
-                </button>
-              ))}
+              {availableMonths.map((mk) => {
+                const countForMonth = tickets.filter(
+                  (t) => (t.monthKey || '2026-12') === mk
+                ).length;
+                return (
+                  <button
+                    key={mk}
+                    type="button"
+                    className={monthFilter === mk ? 'btn-gold' : 'btn-ghost'}
+                    style={{ padding: '0.38rem 0.75rem', fontSize: '0.76rem' }}
+                    onClick={() => {
+                      setMonthFilter(mk);
+                      setCurrentPage(1);
+                    }}
+                  >
+                    {getMonthLabel(mk)} ({countForMonth})
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Queue Content */}
-        {viewMode !== 'byMonth' ? (
-          <>
-            <div className="ph-card" style={{ padding: '1.15rem' }}>
-              {renderTicketRows(displayedTickets)}
-            </div>
+        {/* Paginated Ticket Table (Max 8 items per page) */}
+        <div className="ph-card" style={{ padding: '1.15rem' }}>
+          <div className="ph-table-wrap">
+            <table className="ph-table">
+              <thead>
+                <tr>
+                  <th style={{ width: '40px' }}>#</th>
+                  <th>ID</th>
+                  <th>Zone / Unit</th>
+                  <th>Source</th>
+                  <th>Issue Summary</th>
+                  <th>Urgency</th>
+                  <th>Status</th>
+                  <th>Logged</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedTickets.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={8}
+                      style={{
+                        padding: '1.25rem',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      No tickets match the current filters.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedTickets.map((t, index) => {
+                    const isVisitor = t.source === 'Visitor';
+                    const latestNote =
+                      Array.isArray(t.followUps) && t.followUps.length > 0
+                        ? t.followUps[t.followUps.length - 1]
+                        : null;
+                    const latestPrefix =
+                      latestNote?.authorRole === 'caretaker'
+                        ? `Caretaker (${latestNote.author})`
+                        : latestNote?.author || 'Follow-up';
 
-            {hasOverflowEight && (
-              <div
-                className="ph-card"
-                style={{
-                  marginTop: '0.95rem',
-                  padding: '0.95rem 1.2rem',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '0.75rem',
-                }}
-              >
-                <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                  Showing the most recent{' '}
-                  <strong style={{ color: 'var(--text-primary)' }}>8</strong>{' '}
-                  {isPendingMode ? 'pending ' : ''}tickets.{' '}
-                  <strong style={{ color: 'var(--accent-gold)' }}>
-                    {filtered.length - 8} more
-                  </strong>{' '}
-                  {isPendingMode ? 'pending issues waiting.' : 'tickets available.'}
-                </span>
+                    return (
+                      <tr
+                        key={t.id}
+                        onClick={() => setSelectedId(t.id)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <td
+                          style={{
+                            fontWeight: 700,
+                            color: 'var(--text-secondary)',
+                            whiteSpace: 'nowrap',
+                            fontSize: '0.8rem',
+                          }}
+                        >
+                          {(currentPage - 1) * PAGE_SIZE + index + 1}
+                        </td>
+                        <td
+                          style={{
+                            fontWeight: 700,
+                            color: 'var(--accent-gold)',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          #{t.id}
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span
+                            style={{
+                              fontSize: '0.74rem',
+                              fontWeight: 600,
+                              padding: '0.22rem 0.5rem',
+                              borderRadius: '6px',
+                              background: 'var(--bg-canvas)',
+                              border: '1px solid var(--border-subtle)',
+                            }}
+                          >
+                            {t.unit || t.zone}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              letterSpacing: '0.04em',
+                              padding: '0.2rem 0.5rem',
+                              borderRadius: '999px',
+                              background: isVisitor
+                                ? 'rgba(212, 175, 55, 0.14)'
+                                : 'rgba(139, 92, 246, 0.14)',
+                              color: isVisitor
+                                ? 'var(--accent-gold)'
+                                : '#C4B5FD',
+                              border: isVisitor
+                                ? '1px solid rgba(212, 175, 55, 0.35)'
+                                : '1px solid rgba(139, 92, 246, 0.3)',
+                            }}
+                          >
+                            {isVisitor ? 'Visitor' : 'Resident'}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="ph-table-summary-title">
+                            {t.title}{' '}
+                            {(t.photoUrl || t.photoName) && (
+                              <span
+                                style={{
+                                  fontSize: '0.72rem',
+                                  color: 'var(--accent-gold)',
+                                  marginLeft: '0.35rem',
+                                }}
+                              >
+                                [Photo]
+                              </span>
+                            )}
+                            {t.reopenedAt && (
+                              <span
+                                style={{
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  color: 'var(--accent-gold)',
+                                  marginLeft: '0.4rem',
+                                }}
+                              >
+                                [Reopened]
+                              </span>
+                            )}
+                          </div>
+                          <div className="ph-table-summary-sub">
+                            {getMonthLabel(t.monthKey)} • {t.zone}
+                            {latestNote
+                              ? ` • ${latestPrefix}: “${latestNote.note}”`
+                              : ''}
+                          </div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <UrgencyBadge urgency={t.urgency} />
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <StatusBadge status={t.status} />
+                        </td>
+                        <td
+                          style={{
+                            color: 'var(--text-secondary)',
+                            whiteSpace: 'nowrap',
+                            fontSize: '0.78rem',
+                          }}
+                        >
+                          {formatTicketTimestamp(t)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
 
-                <button
-                  type="button"
-                  className="btn-gold"
-                  style={{ padding: '0.45rem 0.95rem', fontSize: '0.8rem' }}
-                  onClick={() =>
-                    setViewMode(isPendingMode ? 'pendingAll' : 'byMonth')
-                  }
-                >
-                  {isPendingMode
-                    ? `All Pending (${filtered.length}) →`
-                    : `View All (${filtered.length}) →`}
-                </button>
-              </div>
-            )}
-          </>
-        ) : Object.keys(groupedByMonth).length === 0 ? (
-          <div
-            className="ph-card"
-            style={{ padding: '1.5rem', color: 'var(--text-secondary)' }}
-          >
-            No tickets found for the selected month/filters.
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {Object.entries(groupedByMonth).map(([monthKey, monthTickets]) => (
-              <div key={monthKey} className="ph-card" style={{ padding: '1.15rem' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '0.5rem',
-                    marginBottom: '0.85rem',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: '0.82rem',
-                      fontWeight: 700,
-                      letterSpacing: '0.07em',
-                      color: 'var(--accent-gold)',
-                    }}
-                  >
-                    ● {getMonthLabel(monthKey).toUpperCase()} ({monthTickets.length}{' '}
-                    {monthTickets.length === 1 ? 'RECORD' : 'RECORDS'})
-                  </span>
-                </div>
-                {renderTicketRows(monthTickets)}
-              </div>
-            ))}
-          </div>
-        )}
+          <PaginationControls
+            currentPage={currentPage}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setCurrentPage}
+            itemLabel="tickets"
+          />
+        </div>
       </div>
     </section>
   );
