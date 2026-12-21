@@ -23,6 +23,7 @@ import {
   orderBy,
   arrayUnion,
   serverTimestamp,
+  writeBatch,
 } from 'firebase/firestore';
 import { auth, secondaryAuth, db } from './firebase/config';
 import { ThemeProvider } from './context/ThemeContext';
@@ -93,19 +94,118 @@ export function App() {
   const [currentView, setCurrentView] = useState('landing');
   const [residentTab, setResidentTab] = useState('requests');
   const [adminViewMode, setAdminViewMode] = useState('queue');
+  const [navRevision, setNavRevision] = useState(0);
   const [tickets, setTickets] = useState([]);
+  const [archivedTickets, setArchivedTickets] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [notifications, setNotifications] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
 
+  const [pinnedTickets, setPinnedTickets] = useState({
+    resident: null,
+    admin: null,
+    super_overview: null,
+    super_logs: null,
+  });
+
+  const setPinnedTicket = useCallback((portalKey, ticketId) => {
+    setPinnedTickets((prev) => ({ ...prev, [portalKey]: ticketId }));
+  }, []);
+
+  const clearAllPinnedTickets = useCallback(() => {
+    setPinnedTickets({
+      resident: null,
+      admin: null,
+      super_overview: null,
+      super_logs: null,
+    });
+    setNavRevision((r) => r + 1);
+  }, []);
+
+  const pushNotification = useCallback(
+    async ({ targetRole, targetUserId, targetUnit, title, message, ticketId }) => {
+      try {
+        const notifId = `NTF-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        await setDoc(doc(db, 'notifications', notifId), {
+          id: notifId,
+          targetRole: targetRole || null,
+          targetUserId: targetUserId || null,
+          targetUnit: targetUnit || null,
+          title,
+          message,
+          ticketId: ticketId || null,
+          createdAt: serverTimestamp(),
+        });
+      } catch (err) {
+        console.warn('Notification skipped by rules:', err.message);
+      }
+    },
+    []
+  );
+
+  const handleDismissNotification = useCallback(async (notifId) => {
+    try {
+      await deleteDoc(doc(db, 'notifications', notifId));
+    } catch (err) {
+      console.warn('Notification dismiss error:', err.message);
+    }
+  }, []);
+
+  const handleOpenNotification = useCallback(
+    async (notif) => {
+      const titleLower = (notif.title || '').toLowerCase();
+      const isApprovalNotif =
+        titleLower.includes('registration') || titleLower.includes('approval');
+
+      if (notif.ticketId) {
+        if (currentUser?.role === 'super_admin') {
+          setPinnedTicket('super_logs', notif.ticketId);
+          setCurrentView('super_logs');
+        } else if (currentUser?.role === 'admin') {
+          setPinnedTicket('admin', notif.ticketId);
+          setAdminViewMode('all');
+          setCurrentView('admin');
+        } else {
+          setPinnedTicket('resident', notif.ticketId);
+          setCurrentView('resident');
+        }
+        scrollToTop();
+      } else if (isApprovalNotif) {
+        if (currentUser?.role === 'super_admin') {
+          clearAllPinnedTickets();
+          setCurrentView('super_residents');
+        } else if (currentUser?.role === 'admin') {
+          clearAllPinnedTickets();
+          setAdminViewMode('residents');
+          setCurrentView('admin');
+        }
+        scrollToTop();
+      }
+
+      await handleDismissNotification(notif.id);
+    },
+    [currentUser, setPinnedTicket, clearAllPinnedTickets, handleDismissNotification]
+  );
+
   const routeByRole = useCallback((user) => {
+    if (user?.status === 'pending_approval') {
+      alert(
+        'Your account is awaiting Maintenance Admin approval before you can sign in.'
+      );
+      signOut(auth).catch(() => {});
+      setCurrentUser(null);
+      setCurrentView('signin');
+      return;
+    }
     setCurrentUser(user);
+    clearAllPinnedTickets();
     if (user?.role === 'resident') setResidentTab('requests');
     if (user?.role === 'admin') setAdminViewMode('queue');
     setCurrentView(getDefaultViewForRole(user?.role));
     scrollToTop();
-  }, []);
+  }, [clearAllPinnedTickets]);
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -118,7 +218,10 @@ export function App() {
         const snap = await getDoc(doc(db, 'users', firebaseUser.uid));
         if (snap.exists()) {
           const profile = { id: firebaseUser.uid, ...snap.data() };
-          if (profile.status === 'suspended') {
+          if (
+            profile.status === 'suspended' ||
+            profile.status === 'pending_approval'
+          ) {
             await signOut(auth);
             setCurrentUser(null);
             setCurrentView('signin');
@@ -165,12 +268,37 @@ export function App() {
         }));
         setTickets(loaded);
       },
-      (err) => {
-        console.warn('Tickets listener error:', err.message);
-      }
+      (err) => console.warn('Tickets listener error:', err.message)
     );
 
     return () => unsubscribeTickets();
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'super_admin') {
+      setArchivedTickets([]);
+      return undefined;
+    }
+
+    const archiveQuery = query(
+      collection(db, 'archivedTickets'),
+      orderBy('archivedTimestamp', 'desc')
+    );
+
+    const unsubscribeArchive = onSnapshot(
+      archiveQuery,
+      (snapshot) => {
+        const loaded = snapshot.docs.map((docSnap) => ({
+          ...docSnap.data(),
+          firestoreId: docSnap.id,
+          id: docSnap.data().id || docSnap.id,
+        }));
+        setArchivedTickets(loaded);
+      },
+      (err) => console.warn('Archive listener error:', err.message)
+    );
+
+    return () => unsubscribeArchive();
   }, [currentUser]);
 
   useEffect(() => {
@@ -191,12 +319,44 @@ export function App() {
         }));
         setAccounts(loaded);
       },
-      (err) => {
-        console.warn('Users listener error:', err.message);
-      }
+      (err) => console.warn('Users listener error:', err.message)
     );
 
     return () => unsubscribeUsers();
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setNotifications([]);
+      return undefined;
+    }
+
+    const notifQuery = query(
+      collection(db, 'notifications'),
+      orderBy('createdAt', 'desc')
+    );
+
+    const unsubscribeNotifs = onSnapshot(
+      notifQuery,
+      (snapshot) => {
+        const all = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
+        const relevant = all.filter((n) => {
+          if (n.targetUserId && n.targetUserId === currentUser.id) return true;
+          if (
+            n.targetUnit &&
+            currentUser.unit &&
+            n.targetUnit === currentUser.unit
+          )
+            return true;
+          if (n.targetRole && n.targetRole === currentUser.role) return true;
+          return false;
+        });
+        setNotifications(relevant);
+      },
+      (err) => console.warn('Notifications listener error:', err.message)
+    );
+
+    return () => unsubscribeNotifs();
   }, [currentUser]);
 
   const handleSignOut = useCallback(async () => {
@@ -204,6 +364,7 @@ export function App() {
       await signOut(auth);
       setAccountSettingsOpen(false);
       setCurrentUser(null);
+      clearAllPinnedTickets();
       setResidentTab('requests');
       setAdminViewMode('queue');
       setCurrentView('landing');
@@ -211,73 +372,117 @@ export function App() {
     } catch (err) {
       console.error('Sign out failed:', err);
     }
-  }, []);
+  }, [clearAllPinnedTickets]);
 
-  const handleVisitorReport = useCallback(async (visitorPayload) => {
-    const ticketId = `TKT-${Math.floor(4900 + Math.random() * 900)}`;
-    const now = new Date();
-    const newTicket = {
-      id: ticketId,
-      title: visitorPayload.title,
-      description: visitorPayload.description,
-      zone: visitorPayload.zone,
-      unit: 'Shared Area',
-      urgency: 'Medium',
-      status: 'Pending',
-      source: 'Visitor',
-      submittedBy: 'Anonymous Visitor',
-      submittedByEmail: null,
-      contactPhone: visitorPayload.contactPhone,
-      photoName: visitorPayload.photoName || null,
-      photoUrl: visitorPayload.photoUrl || null,
-      createdAtIso: now.toISOString(),
-      createdAt: now.toLocaleDateString('en-KE', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }),
-      monthKey: getCurrentMonthKey(),
-      caretakerNote: 'Submitted by visitor—pending caretaker verification.',
-      followUps: [],
-      createdTimestamp: serverTimestamp(),
-    };
+  const handleVisitorReport = useCallback(
+    async (visitorPayload) => {
+      const ticketId = `TKT-${Math.floor(4900 + Math.random() * 900)}`;
+      const now = new Date();
+      const newTicket = {
+        id: ticketId,
+        title: visitorPayload.title,
+        description: visitorPayload.description,
+        zone: visitorPayload.zone,
+        unit: 'Shared Area',
+        urgency: 'Medium',
+        status: 'Pending',
+        source: 'Visitor',
+        submittedBy: visitorPayload.visitorName?.trim() || 'Anonymous Visitor',
+        submittedByEmail: null,
+        contactPhone: visitorPayload.contactPhone,
+        photoName: visitorPayload.photoName || null,
+        photoUrl: visitorPayload.photoUrl || null,
+        createdAtIso: now.toISOString(),
+        createdAt: now.toLocaleDateString('en-KE', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
+        monthKey: getCurrentMonthKey(),
+        caretakerNote: 'Submitted by visitor—pending caretaker verification.',
+        followUps: [],
+        createdTimestamp: serverTimestamp(),
+      };
 
-    try {
       await setDoc(doc(db, 'tickets', ticketId), newTicket);
-    } catch (err) {
-      console.error('Failed to submit visitor report:', err);
-      throw err;
-    }
-  }, []);
+      await pushNotification({
+        targetRole: 'admin',
+        title: `New Visitor Report • #${ticketId}`,
+        message: `${newTicket.submittedBy}: ${visitorPayload.title}`,
+        ticketId,
+      });
+      await pushNotification({
+        targetRole: 'super_admin',
+        title: `New Visitor Report • #${ticketId}`,
+        message: `${newTicket.submittedBy}: ${visitorPayload.title}`,
+        ticketId,
+      });
+    },
+    [pushNotification]
+  );
 
-  const handleCreateTicket = useCallback(async (newTicket) => {
-    const ticketId =
-      newTicket.id || `TKT-${Math.floor(4900 + Math.random() * 900)}`;
-    const now = new Date();
-    const payload = {
-      ...newTicket,
-      id: ticketId,
-      monthKey: newTicket.monthKey || getCurrentMonthKey(),
-      createdAtIso: newTicket.createdAtIso || now.toISOString(),
-      createdAt:
-        newTicket.createdAt && newTicket.createdAt !== 'Just now'
-          ? newTicket.createdAt
-          : now.toLocaleDateString('en-KE', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            }),
-      followUps: newTicket.followUps || [],
-      createdTimestamp: serverTimestamp(),
-    };
+  const handleCreateTicket = useCallback(
+    async (newTicket) => {
+      const ticketId =
+        newTicket.id || `TKT-${Math.floor(4900 + Math.random() * 900)}`;
+      const now = new Date();
+      const payload = {
+        ...newTicket,
+        id: ticketId,
+        monthKey: newTicket.monthKey || getCurrentMonthKey(),
+        createdAtIso: newTicket.createdAtIso || now.toISOString(),
+        createdAt:
+          newTicket.createdAt && newTicket.createdAt !== 'Just now'
+            ? newTicket.createdAt
+            : now.toLocaleDateString('en-KE', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              }),
+        followUps: newTicket.followUps || [],
+        createdTimestamp: serverTimestamp(),
+      };
 
-    try {
       await setDoc(doc(db, 'tickets', ticketId), payload);
-    } catch (err) {
-      console.error('Failed to create ticket:', err);
-      throw err;
-    }
-  }, []);
+      await pushNotification({
+        targetRole: 'admin',
+        title: `New Ticket • #${ticketId}`,
+        message: `${payload.unit}: ${payload.title}${
+          payload.scheduledDate
+            ? ` (Appt: ${payload.scheduledDate} ${payload.scheduledTime || ''})`
+            : ''
+        }`,
+        ticketId,
+      });
+    },
+    [pushNotification]
+  );
+
+  const handleEditTicket = useCallback(
+    async (ticketId, updates) => {
+      const target = tickets.find(
+        (t) => t.id === ticketId || t.firestoreId === ticketId
+      );
+      if (!target || target.status === 'Solved') return;
+      const docId = target.firestoreId || ticketId;
+      await updateDoc(doc(db, 'tickets', docId), {
+        ...updates,
+        editedAt: new Date().toISOString(),
+        updatedTimestamp: serverTimestamp(),
+      });
+      await pushNotification({
+        targetRole: 'admin',
+        title: `Ticket Updated • #${ticketId}`,
+        message: `${target.unit} updated "${updates.title || target.title}"${
+          updates.scheduledDate
+            ? ` • Appt: ${updates.scheduledDate} ${updates.scheduledTime || ''}`
+            : ''
+        }`,
+        ticketId,
+      });
+    },
+    [tickets, pushNotification]
+  );
 
   const handleAddFollowUp = useCallback(
     async (ticketId, note, author, options = {}) => {
@@ -309,14 +514,17 @@ export function App() {
         updates.reopenedBy = author;
       }
 
-      try {
-        await updateDoc(doc(db, 'tickets', docId), updates);
-      } catch (err) {
-        console.error('Failed to add follow-up:', err);
-        throw err;
-      }
+      await updateDoc(doc(db, 'tickets', docId), updates);
+      await pushNotification({
+        targetRole: 'admin',
+        title: isReopening
+          ? `Ticket Reopened • #${ticketId}`
+          : `New Reply • #${ticketId}`,
+        message: `${author}: ${note.slice(0, 70)}`,
+        ticketId,
+      });
     },
-    [tickets]
+    [tickets, pushNotification]
   );
 
   const handleUpdateTicket = useCallback(
@@ -336,14 +544,70 @@ export function App() {
         payload.followUps = arrayUnion(newFollowUpEntry);
       }
 
-      try {
-        await updateDoc(doc(db, 'tickets', docId), payload);
-      } catch (err) {
-        console.error('Failed to update ticket:', err);
-        throw err;
+      await updateDoc(doc(db, 'tickets', docId), payload);
+
+      if (target?.submittedById || target?.unit) {
+        await pushNotification({
+          targetUserId: target.submittedById || null,
+          targetUnit: target.unit !== 'Shared Area' ? target.unit : null,
+          title: restUpdates.counterDate
+            ? `Appointment Counter • #${ticketId}`
+            : `Status Updated • #${ticketId}`,
+          message: restUpdates.counterDate
+            ? `Caretaker proposed ${restUpdates.counterDate} ${
+                restUpdates.counterTime || ''
+              }`
+            : `${target.title} → ${restUpdates.status || target.status}`,
+          ticketId,
+        });
       }
     },
-    [tickets]
+    [tickets, pushNotification]
+  );
+
+  const handleApproveResident = useCallback(
+    async (accountId) => {
+      const target = accounts.find((acc) => acc.id === accountId);
+      if (!target) return;
+      await updateDoc(doc(db, 'users', accountId), {
+        status: 'active',
+        approvedAt: serverTimestamp(),
+        approvedBy: currentUser?.name || 'Admin',
+      });
+      await pushNotification({
+        targetUserId: accountId,
+        title: 'Account Approved',
+        message: `Your ${target.unit} account is now active.`,
+      });
+    },
+    [accounts, currentUser, pushNotification]
+  );
+
+  const handleRefreshApartment = useCallback(
+    async (unitName) => {
+      if (!unitName) return;
+      const unitTickets = tickets.filter(
+        (t) => t.unit === unitName && t.source !== 'Visitor'
+      );
+      if (unitTickets.length === 0) return;
+
+      const batch = writeBatch(db);
+      const nowIso = new Date().toISOString();
+      unitTickets.forEach((t) => {
+        const docId = t.firestoreId || t.id;
+        const archiveRef = doc(db, 'archivedTickets', `${docId}_${Date.now()}`);
+        batch.set(archiveRef, {
+          ...t,
+          archivedFromUnit: unitName,
+          archivedAt: nowIso,
+          archivedBy: currentUser?.name || 'Super Admin',
+          archivedTimestamp: serverTimestamp(),
+        });
+        batch.delete(doc(db, 'tickets', docId));
+      });
+      await batch.commit();
+    },
+    [tickets, currentUser]
   );
 
   const handleCreateAdminAccount = useCallback(async (newStaff) => {
@@ -354,8 +618,7 @@ export function App() {
         newStaff.email.trim(),
         tempPassword
       );
-
-      const staffDoc = {
+      await setDoc(doc(db, 'users', cred.user.uid), {
         id: cred.user.uid,
         name: newStaff.name.trim(),
         email: newStaff.email.trim().toLowerCase(),
@@ -364,16 +627,10 @@ export function App() {
         role: newStaff.role || 'admin',
         status: 'active',
         createdAt: serverTimestamp(),
-      };
-
-      await setDoc(doc(db, 'users', cred.user.uid), staffDoc);
+      });
       await signOut(secondaryAuth);
     } catch (err) {
-      console.error('Failed to provision staff account:', err);
-      alert(
-        err?.message ||
-          'Could not create staff login. Ensure the email is not already registered.'
-      );
+      alert(err?.message || 'Could not create staff login.');
     }
   }, []);
 
@@ -381,23 +638,14 @@ export function App() {
     async (accountId) => {
       const target = accounts.find((acc) => acc.id === accountId);
       if (!target) return;
-
       const nextStatus = target.status === 'active' ? 'suspended' : 'active';
-      try {
-        await updateDoc(doc(db, 'users', accountId), { status: nextStatus });
-      } catch (err) {
-        console.error('Failed to toggle account status:', err);
-      }
+      await updateDoc(doc(db, 'users', accountId), { status: nextStatus });
     },
     [accounts]
   );
 
   const handleDeleteResidentAccount = useCallback(async (accountId) => {
-    try {
-      await deleteDoc(doc(db, 'users', accountId));
-    } catch (err) {
-      console.error('Failed to remove resident account:', err);
-    }
+    await deleteDoc(doc(db, 'users', accountId));
   }, []);
 
   const isSignedInPortal =
@@ -405,8 +653,8 @@ export function App() {
     currentView !== 'landing' &&
     currentView !== 'signin';
 
-  const pendingCount = useMemo(
-    () => tickets.filter((t) => t.status === 'Pending').length,
+  const openCount = useMemo(
+    () => tickets.filter((t) => t.status !== 'Solved').length,
     [tickets]
   );
 
@@ -437,9 +685,12 @@ export function App() {
       return [
         {
           id: 'admin:queue',
-          label: 'Maintenance Queue',
-          badge: pendingCount > 0 ? pendingCount : null,
+          label: 'Open Queue',
+          badge: openCount > 0 ? openCount : null,
         },
+        { id: 'admin:visitors', label: 'Visitors' },
+        { id: 'admin:residents', label: 'Residents' },
+        { id: 'admin:solved', label: 'Solved Tickets' },
         {
           id: 'admin:all',
           label: 'All Tickets',
@@ -449,44 +700,32 @@ export function App() {
       ];
     }
     return [
-      { id: 'resident:requests', label: 'My Tickets' },
-      { id: 'resident:report', label: 'Report an Issue' },
+      { id: 'resident:report', label: '+ Report an Issue' },
+      { id: 'resident:requests', label: 'My Open Tickets' },
+      { id: 'resident:shared', label: 'Shared Tickets' },
+      { id: 'resident:solved', label: 'Solved Tickets' },
       { id: 'contact-footer', label: 'Contact Desk' },
     ];
-  }, [currentUser, currentView, pendingCount, tickets.length]);
+  }, [currentUser, currentView, openCount, tickets.length]);
 
   const activeSidebarId = useMemo(() => {
-    if (currentView === 'resident') {
-      return residentTab === 'report' ? 'resident:report' : 'resident:requests';
-    }
-    if (currentView === 'admin') {
-      return adminViewMode === 'byMonth' ? 'admin:all' : 'admin:queue';
-    }
+    if (currentView === 'resident') return `resident:${residentTab}`;
+    if (currentView === 'admin') return `admin:${adminViewMode}`;
     return currentView;
   }, [currentView, residentTab, adminViewMode]);
 
   const handleNavClick = useCallback(
     (targetId) => {
-      if (targetId === 'resident:requests') {
-        setResidentTab('requests');
+      if (targetId.startsWith('resident:')) {
+        clearAllPinnedTickets();
+        setResidentTab(targetId.split(':')[1]);
         setCurrentView('resident');
         scrollToTop();
         return;
       }
-      if (targetId === 'resident:report') {
-        setResidentTab('report');
-        setCurrentView('resident');
-        scrollToTop();
-        return;
-      }
-      if (targetId === 'admin:queue') {
-        setAdminViewMode('queue');
-        setCurrentView('admin');
-        scrollToTop();
-        return;
-      }
-      if (targetId === 'admin:all') {
-        setAdminViewMode('byMonth');
+      if (targetId.startsWith('admin:')) {
+        clearAllPinnedTickets();
+        setAdminViewMode(targetId.split(':')[1]);
         setCurrentView('admin');
         scrollToTop();
         return;
@@ -504,13 +743,15 @@ export function App() {
         scrollToSection('contact-footer');
         return;
       }
+      clearAllPinnedTickets();
       setCurrentView(targetId);
       scrollToTop();
     },
-    [currentView]
+    [currentView, clearAllPinnedTickets]
   );
 
   const handleBrandClick = useCallback(() => {
+    clearAllPinnedTickets();
     if (currentUser) {
       if (currentUser.role === 'resident') setResidentTab('requests');
       if (currentUser.role === 'admin') setAdminViewMode('queue');
@@ -519,16 +760,12 @@ export function App() {
       setCurrentView('landing');
     }
     scrollToTop();
-  }, [currentUser]);
+  }, [currentUser, clearAllPinnedTickets]);
 
   const rightAction = useMemo(
     () =>
       currentUser
-        ? {
-            label: 'Sign Out',
-            variant: 'ghost',
-            onClick: handleSignOut,
-          }
+        ? { label: 'Sign Out', variant: 'ghost', onClick: handleSignOut }
         : {
             label: currentView === 'signin' ? 'Overview' : 'Portal Sign In',
             variant: currentView === 'signin' ? 'ghost' : 'gold',
@@ -561,14 +798,7 @@ export function App() {
     return (
       <Suspense
         fallback={
-          <div
-            style={{
-              padding: '3rem 1rem',
-              textAlign: 'center',
-              color: 'var(--text-secondary)',
-              fontSize: '0.88rem',
-            }}
-          >
+          <div style={{ padding: '3rem 1rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
             Loading view...
           </div>
         }
@@ -586,9 +816,13 @@ export function App() {
 
         {currentView === 'resident' && (
           <ResidentPortalPage
+            key={`resident-${navRevision}`}
             currentUser={currentUser}
             tickets={tickets}
+            selectedTicketId={pinnedTickets.resident}
+            onSelectTicket={(id) => setPinnedTicket('resident', id)}
             onCreateTicket={handleCreateTicket}
+            onEditTicket={handleEditTicket}
             onAddFollowUp={handleAddFollowUp}
             activeTab={residentTab}
             onTabChange={setResidentTab}
@@ -597,9 +831,14 @@ export function App() {
 
         {currentView === 'admin' && (
           <MaintenanceAdminPage
+            key={`admin-${navRevision}`}
             currentUser={currentUser}
             tickets={tickets}
+            accounts={accounts}
+            selectedId={pinnedTickets.admin}
+            onSelectTicket={(id) => setPinnedTicket('admin', id)}
             onUpdateTicket={handleUpdateTicket}
+            onApproveResident={handleApproveResident}
             viewMode={adminViewMode}
             onViewModeChange={setAdminViewMode}
           />
@@ -607,10 +846,14 @@ export function App() {
 
         {currentView === 'super_overview' && (
           <SuperAdminOverviewPage
+            key={`super-ov-${navRevision}`}
             currentUser={currentUser}
             tickets={tickets}
             accounts={accounts}
+            inspectedTicketId={pinnedTickets.super_overview}
+            onInspectTicket={(id) => setPinnedTicket('super_overview', id)}
             onOpenLogs={() => {
+              clearAllPinnedTickets();
               setCurrentView('super_logs');
               scrollToTop();
             }}
@@ -619,8 +862,13 @@ export function App() {
 
         {currentView === 'super_logs' && (
           <SuperAdminLogsPage
+            key={`super-logs-${navRevision}`}
             tickets={tickets}
+            archivedTickets={archivedTickets}
+            inspectedTicketId={pinnedTickets.super_logs}
+            onInspectTicket={(id) => setPinnedTicket('super_logs', id)}
             onBackToOverview={() => {
+              clearAllPinnedTickets();
               setCurrentView('super_overview');
               scrollToTop();
             }}
@@ -631,6 +879,8 @@ export function App() {
           <SuperAdminResidentsPage
             tickets={tickets}
             accounts={accounts}
+            onApproveResident={handleApproveResident}
+            onRefreshApartment={handleRefreshApartment}
             onToggleAccountStatus={handleToggleAccountStatus}
             onDeleteResidentAccount={handleDeleteResidentAccount}
           />
@@ -660,7 +910,6 @@ export function App() {
             backgroundColor: 'var(--bg-canvas)',
             color: 'var(--text-secondary)',
             fontSize: '0.88rem',
-            letterSpacing: '0.06em',
           }}
         >
           Restoring Purple Haze session...
@@ -677,11 +926,13 @@ export function App() {
                 portalTag="KILELESHWA • NAIROBI"
                 currentUser={currentUser}
               />
-
               <div className="ph-portal-main-col">
                 <WorkspaceTopBar
                   currentUser={currentUser}
                   activeView={activeSidebarId}
+                  notifications={notifications}
+                  onDismissNotification={handleDismissNotification}
+                  onOpenNotification={handleOpenNotification}
                   onSignOut={handleSignOut}
                   onOpenAccountSettings={() => setAccountSettingsOpen(true)}
                 />
@@ -712,9 +963,7 @@ export function App() {
             rightAction={rightAction}
             currentUser={currentUser}
           />
-
           <main style={{ flex: 1 }}>{renderPageContent()}</main>
-
           <div id="contact-footer">
             <Footer />
           </div>
