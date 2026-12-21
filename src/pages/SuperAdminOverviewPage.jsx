@@ -6,40 +6,35 @@ import { formatTicketTimestamp } from '../utils/formatDate';
 
 const PAGE_SIZE = 8;
 
-const ZONES_LIST = [
-  'Apartment / Unit (Private)',
-  'Common Areas',
-  'Parking & Generator',
-  'Gym & Pool',
-];
-
-function classifyIssueCategory(ticket) {
-  const text = `${ticket.title || ''} ${ticket.description || ''} ${ticket.zone || ''}`;
-  if (/plumb|water|tap|sink|heater|leak|pipe|drain|toilet|bath/i.test(text)) {
-    return 'Plumbing';
-  }
-  if (
-    /light|power|generator|electrical|switch|socket|voltage|outage/i.test(text)
-  ) {
-    return 'Electrical';
-  }
-  if (/lift|elevator|gym|pool|parking|gate/i.test(text)) {
-    return 'Lifts & Gym';
-  }
-  return 'Others';
-}
-
 function SuperAdminOverviewPage({
   currentUser = null,
   tickets = [],
   accounts = [],
+  inspectedTicketId: controlledId,
+  onInspectTicket,
   onOpenLogs,
 }) {
   const [selectedMonth, setSelectedMonth] = useState('2026-12');
   const [urgentSourceFilter, setUrgentSourceFilter] = useState('All');
   const [urgentPage, setUrgentPage] = useState(1);
-  const [inspectedTicket, setInspectedTicket] = useState(null);
+  const [internalInspectedId, setInternalInspectedId] = useState(null);
   const [showFullPhoto, setShowFullPhoto] = useState(false);
+
+  const activeInspectedId =
+    controlledId !== undefined ? controlledId : internalInspectedId;
+
+  const setInspectedTicketId = (id) => {
+    setInternalInspectedId(id);
+    if (onInspectTicket) onInspectTicket(id);
+  };
+
+  const inspectedTicket = useMemo(
+    () =>
+      activeInspectedId
+        ? tickets.find((t) => t.id === activeInspectedId) || null
+        : null,
+    [tickets, activeInspectedId]
+  );
 
   const monthTickets = useMemo(
     () => tickets.filter((t) => (t.monthKey || '2026-12') === selectedMonth),
@@ -66,96 +61,27 @@ function SuperAdminOverviewPage({
   }, [urgentTickets, urgentPage]);
 
   const solvedCount = monthTickets.filter((t) => t.status === 'Solved').length;
-
   const staffCount = accounts.filter(
     (a) => a.role === 'admin' || a.role === 'super_admin'
   ).length;
   const residentCount = accounts.filter((a) => a.role === 'resident').length;
-
-  const categoryCounts = tickets.reduce(
-    (acc, t) => {
-      const cat = classifyIssueCategory(t);
-      acc[cat] = (acc[cat] || 0) + 1;
-      return acc;
-    },
-    { Plumbing: 0, Electrical: 0, 'Lifts & Gym': 0, Others: 0 }
-  );
-
-  const totalCategoryItems = Object.values(categoryCounts).reduce(
-    (sum, n) => sum + n,
-    0
-  );
-
-  const plumbingPct =
-    totalCategoryItems > 0
-      ? Math.round((categoryCounts.Plumbing / totalCategoryItems) * 100)
-      : 40;
-  const electricalPct =
-    totalCategoryItems > 0
-      ? Math.round((categoryCounts.Electrical / totalCategoryItems) * 100)
-      : 30;
-  const liftsPct =
-    totalCategoryItems > 0
-      ? Math.round((categoryCounts['Lifts & Gym'] / totalCategoryItems) * 100)
-      : 20;
-  const othersPct =
-    totalCategoryItems > 0
-      ? Math.max(0, 100 - plumbingPct - electricalPct - liftsPct)
-      : 10;
-
-  const radius = 54;
-  const circumference = 2 * Math.PI * radius;
-  const seg1 = (plumbingPct / 100) * circumference;
-  const seg2 = (electricalPct / 100) * circumference;
-  const seg3 = (liftsPct / 100) * circumference;
-  const seg4 = (othersPct / 100) * circumference;
 
   if (inspectedTicket) {
     const isVisitor = inspectedTicket.source === 'Visitor';
     return (
       <section style={{ padding: '1.75rem 0 3rem' }}>
         <div className="ph-container" style={{ maxWidth: '880px' }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-              paddingBottom: '0.9rem',
-              marginBottom: '1.25rem',
-              borderBottom: '1px solid var(--border-subtle)',
+          <button
+            type="button"
+            className="btn-ghost"
+            style={{ marginBottom: '1rem' }}
+            onClick={() => {
+              setInspectedTicketId(null);
+              setShowFullPhoto(false);
             }}
           >
-            <button
-              type="button"
-              onClick={() => {
-                setInspectedTicket(null);
-                setShowFullPhoto(false);
-              }}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                padding: 0,
-                color: 'var(--accent-gold)',
-                fontWeight: 700,
-                fontSize: '0.88rem',
-                cursor: 'pointer',
-              }}
-            >
-              ← Back to Dashboard & KPIs
-            </button>
-
-            <span
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              ● TICKET #{inspectedTicket.id}
-            </span>
-          </div>
+            ← Back to Dashboard & KPIs
+          </button>
 
           <div className="ph-card" style={{ padding: '1.65rem' }}>
             <div
@@ -168,28 +94,15 @@ function SuperAdminOverviewPage({
                 marginBottom: '0.65rem',
               }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.6rem',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: '1.15rem',
-                    fontWeight: 800,
-                    color: 'var(--accent-gold)',
-                  }}
-                >
-                  {inspectedTicket.id}
-                </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <strong style={{ color: 'var(--accent-gold)', fontSize: '1.1rem' }}>
+                  #{inspectedTicket.id}
+                </strong>
                 <span
                   style={{
                     fontSize: '0.7rem',
                     fontWeight: 700,
-                    padding: '0.25rem 0.6rem',
+                    padding: '0.2rem 0.55rem',
                     borderRadius: '999px',
                     background: isVisitor
                       ? 'rgba(212, 175, 55, 0.14)'
@@ -204,13 +117,7 @@ function SuperAdminOverviewPage({
               <StatusBadge status={inspectedTicket.status} />
             </div>
 
-            <h1
-              style={{
-                margin: '0 0 1rem',
-                fontSize: 'clamp(1.35rem, 3vw, 1.7rem)',
-                fontWeight: 700,
-              }}
-            >
+            <h1 style={{ margin: '0 0 1rem', fontSize: '1.5rem' }}>
               {inspectedTicket.title}
             </h1>
 
@@ -223,7 +130,7 @@ function SuperAdminOverviewPage({
                 borderRadius: '10px',
                 background: 'var(--bg-canvas)',
                 border: '1px solid var(--border-subtle)',
-                marginBottom: '1.3rem',
+                marginBottom: '1.2rem',
               }}
             >
               <div>
@@ -235,34 +142,38 @@ function SuperAdminOverviewPage({
               <div>
                 <div className="ph-label">REPORTED BY</div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                  {inspectedTicket.submittedBy || 'Resident'} (
-                  {inspectedTicket.unit})
+                  {inspectedTicket.submittedBy || 'Resident'} ({inspectedTicket.unit})
                 </div>
               </div>
               <div>
-                <div className="ph-label">PROPERTY ZONE</div>
+                <div className="ph-label">APPOINTMENT</div>
                 <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                  {inspectedTicket.zone}
+                  {inspectedTicket.scheduledDate
+                    ? `${inspectedTicket.scheduledDate} ${inspectedTicket.scheduledTime || ''}`
+                    : 'Not scheduled'}
                 </div>
               </div>
-              <div>
-                <div className="ph-label">CONTACT PHONE</div>
-                <div
-                  style={{
-                    fontSize: '0.84rem',
-                    fontWeight: 600,
-                    color: 'var(--accent-gold)',
-                  }}
-                >
-                  {inspectedTicket.contactPhone || 'Not provided'}
+              {inspectedTicket.counterDate && (
+                <div>
+                  <div className="ph-label">COUNTER PROPOSAL</div>
+                  <div
+                    style={{
+                      fontSize: '0.84rem',
+                      fontWeight: 600,
+                      color: 'var(--accent-gold)',
+                    }}
+                  >
+                    {inspectedTicket.counterDate}{' '}
+                    {inspectedTicket.counterTime || ''}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {inspectedTicket.photoUrl && (
-              <div style={{ marginBottom: '1.3rem' }}>
+              <div style={{ marginBottom: '1.25rem' }}>
                 <div className="ph-label">
-                  ATTACHED PHOTO ({inspectedTicket.photoName})
+                  ATTACHED PHOTO ({inspectedTicket.photoName || 'Uploaded image'})
                 </div>
                 <div
                   style={{
@@ -277,7 +188,7 @@ function SuperAdminOverviewPage({
                     alt={inspectedTicket.title}
                     style={{
                       width: '100%',
-                      maxHeight: showFullPhoto ? 'none' : '300px',
+                      maxHeight: showFullPhoto ? 'none' : '150px',
                       objectFit: 'cover',
                       display: 'block',
                     }}
@@ -287,17 +198,17 @@ function SuperAdminOverviewPage({
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      padding: '0.65rem 0.9rem',
+                      padding: '0.6rem 0.9rem',
                       background: 'rgba(9, 11, 16, 0.85)',
                     }}
                   >
                     <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-                      {inspectedTicket.photoName}
+                      {inspectedTicket.photoName || 'Ticket Photo'}
                     </span>
                     <button
                       type="button"
                       className="btn-gold"
-                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.74rem' }}
+                      style={{ padding: '0.35rem 0.75rem', fontSize: '0.74rem' }}
                       onClick={() => setShowFullPhoto((prev) => !prev)}
                     >
                       {showFullPhoto ? 'Collapse Photo' : 'View Full Photo'}
@@ -331,70 +242,29 @@ function SuperAdminOverviewPage({
       <div className="ph-container">
         <div className="ph-workspace-topbar">
           <div>
-            <div className="ph-workspace-meta">
-              <span className="ph-role-pill">
-                Super Admin • Property Ownership
-              </span>
-              <span
-                style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}
-              >
-                {residentCount} residents • {staffCount} staff
-              </span>
-            </div>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: 'clamp(1.35rem, 2.6vw, 1.7rem)',
-                fontWeight: 700,
-                letterSpacing: '-0.02em',
-              }}
-            >
+            <span className="ph-role-pill">Super Admin • Property Ownership</span>
+            <h1 style={{ margin: '0.35rem 0 0', fontSize: '1.5rem' }}>
               Welcome back, {currentUser?.name || 'Property Owner'}
             </h1>
-            <p
-              style={{
-                margin: '0.2rem 0 0',
-                fontSize: '0.84rem',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              Executive KPIs, SLA performance, issue distribution, and priority
-              alerts.
+            <p style={{ margin: '0.2rem 0 0', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+              {residentCount} residents • {staffCount} staff
             </p>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem',
-              flexWrap: 'wrap',
-            }}
-          >
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
             <select
               className="ph-input"
-              style={{
-                width: 'auto',
-                padding: '0.48rem 0.8rem',
-                fontSize: '0.8rem',
-              }}
+              style={{ width: 'auto', padding: '0.45rem 0.8rem', fontSize: '0.8rem' }}
               value={selectedMonth}
               onChange={(e) => {
                 setSelectedMonth(e.target.value);
                 setUrgentPage(1);
               }}
-              aria-label="Select reporting month"
             >
               <option value="2026-12">December 2026</option>
               <option value="2026-11">November 2026</option>
             </select>
-
-            <button
-              type="button"
-              className="btn-gold"
-              style={{ padding: '0.48rem 0.9rem', fontSize: '0.8rem' }}
-              onClick={onOpenLogs}
-            >
+            <button type="button" className="btn-gold" onClick={onOpenLogs}>
               All Tickets & CSV →
             </button>
           </div>
@@ -402,558 +272,112 @@ function SuperAdminOverviewPage({
 
         <div className="ph-kpi-grid-4">
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: 'var(--text-secondary)',
-              }}
-            >
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
               TOTAL LOGGED ({selectedMonth})
             </div>
-            <div
-              style={{
-                fontSize: '1.75rem',
-                fontWeight: 800,
-                marginTop: '0.2rem',
-              }}
-            >
+            <div style={{ fontSize: '1.75rem', fontWeight: 800 }}>
               {monthTickets.length}
             </div>
           </div>
-
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              ACTIVE / OPEN TICKETS
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              OPEN TICKETS
             </div>
-            <div
-              style={{
-                fontSize: '1.75rem',
-                fontWeight: 800,
-                marginTop: '0.2rem',
-              }}
-            >
+            <div style={{ fontSize: '1.75rem', fontWeight: 800 }}>
               {openTickets.length}
             </div>
           </div>
-
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              HIGH / EMERGENCY PRIORITY
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              HIGH / EMERGENCY
             </div>
-            <div
-              style={{
-                fontSize: '1.75rem',
-                fontWeight: 800,
-                marginTop: '0.2rem',
-                color: 'var(--accent-gold)',
-              }}
-            >
+            <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
               {urgentTickets.length}
             </div>
           </div>
-
           <div className="ph-card" style={{ padding: '1.15rem' }}>
-            <div
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              RESOLVED TICKETS
+            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              SOLVED
             </div>
-            <div
-              style={{
-                fontSize: '1.75rem',
-                fontWeight: 800,
-                marginTop: '0.2rem',
-              }}
-            >
-              {solvedCount}
-            </div>
+            <div style={{ fontSize: '1.75rem', fontWeight: 800 }}>{solvedCount}</div>
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '1.25rem',
-            marginBottom: '1.5rem',
-          }}
-        >
-          <div className="ph-card" style={{ padding: '1.4rem' }}>
-            <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-              Issue Distribution
-            </div>
-            <div
-              style={{
-                fontSize: '0.8rem',
-                color: 'var(--text-secondary)',
-                marginBottom: '1rem',
-              }}
-            >
-              Category breakdown across Purple Haze
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'center',
-                marginBottom: '1rem',
-              }}
-            >
-              <svg
-                width="144"
-                height="144"
-                viewBox="0 0 144 144"
-                aria-label="Issue Distribution"
-              >
-                <circle
-                  cx="72"
-                  cy="72"
-                  r={radius}
-                  fill="none"
-                  stroke="rgba(255,255,255,0.06)"
-                  strokeWidth="16"
-                />
-                <circle
-                  cx="72"
-                  cy="72"
-                  r={radius}
-                  fill="none"
-                  stroke="#D4AF37"
-                  strokeWidth="16"
-                  strokeDasharray={`${seg1} ${circumference}`}
-                  strokeDashoffset="0"
-                  transform="rotate(-90 72 72)"
-                />
-                <circle
-                  cx="72"
-                  cy="72"
-                  r={radius}
-                  fill="none"
-                  stroke="#A78BFA"
-                  strokeWidth="16"
-                  strokeDasharray={`${seg2} ${circumference}`}
-                  strokeDashoffset={`${-seg1}`}
-                  transform="rotate(-90 72 72)"
-                />
-                <circle
-                  cx="72"
-                  cy="72"
-                  r={radius}
-                  fill="none"
-                  stroke="#F59E0B"
-                  strokeWidth="16"
-                  strokeDasharray={`${seg3} ${circumference}`}
-                  strokeDashoffset={`${-(seg1 + seg2)}`}
-                  transform="rotate(-90 72 72)"
-                />
-                <circle
-                  cx="72"
-                  cy="72"
-                  r={radius}
-                  fill="none"
-                  stroke="#34D399"
-                  strokeWidth="16"
-                  strokeDasharray={`${seg4} ${circumference}`}
-                  strokeDashoffset={`${-(seg1 + seg2 + seg3)}`}
-                  transform="rotate(-90 72 72)"
-                />
-              </svg>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '0.45rem',
-                fontSize: '0.78rem',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <div>
-                <span style={{ color: '#D4AF37' }}>●</span> Plumbing (
-                {plumbingPct}%)
-              </div>
-              <div>
-                <span style={{ color: '#A78BFA' }}>●</span> Electrical (
-                {electricalPct}%)
-              </div>
-              <div>
-                <span style={{ color: '#F59E0B' }}>●</span> Lifts & Gym (
-                {liftsPct}%)
-              </div>
-              <div>
-                <span style={{ color: '#34D399' }}>●</span> Others ({othersPct}
-                %)
-              </div>
-            </div>
-          </div>
-
+        <div className="ph-card" style={{ padding: '1.4rem' }}>
           <div
-            className="ph-card"
             style={{
-              padding: '1.4rem',
               display: 'flex',
-              flexDirection: 'column',
               justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.5rem',
+              marginBottom: '1rem',
             }}
           >
-            <div>
-              <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-                SLA Response Metrics
-              </div>
-              <div
-                style={{
-                  fontSize: '0.8rem',
-                  color: 'var(--text-secondary)',
-                  marginBottom: '1.1rem',
-                }}
-              >
-                Target resolution vs actual
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.9rem',
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: '0.76rem',
-                      marginBottom: '0.3rem',
-                    }}
-                  >
-                    <span>URGENT REQUESTS ({'<'} 2 HRS)</span>
-                    <strong style={{ color: 'var(--accent-gold)' }}>92%</strong>
-                  </div>
-                  <div
-                    style={{
-                      height: '6px',
-                      borderRadius: '999px',
-                      background: 'var(--bg-canvas)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '92%',
-                        height: '100%',
-                        borderRadius: '999px',
-                        background: 'var(--accent-gold)',
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: '0.76rem',
-                      marginBottom: '0.3rem',
-                    }}
-                  >
-                    <span>STANDARD APARTMENT ({'<'} 12 HRS)</span>
-                    <strong style={{ color: '#A78BFA' }}>88%</strong>
-                  </div>
-                  <div
-                    style={{
-                      height: '6px',
-                      borderRadius: '999px',
-                      background: 'var(--bg-canvas)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '88%',
-                        height: '100%',
-                        borderRadius: '999px',
-                        background: '#A78BFA',
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: '0.76rem',
-                      marginBottom: '0.3rem',
-                    }}
-                  >
-                    <span>COMMON AMENITIES ({'<'} 24 HRS)</span>
-                    <strong>96%</strong>
-                  </div>
-                  <div
-                    style={{
-                      height: '6px',
-                      borderRadius: '999px',
-                      background: 'var(--bg-canvas)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '96%',
-                        height: '100%',
-                        borderRadius: '999px',
-                        background: '#94A3B8',
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div
-              style={{
-                marginTop: '1rem',
-                paddingTop: '0.75rem',
-                borderTop: '1px solid var(--border-subtle)',
-                fontSize: '0.76rem',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              REGISTERED STAFF ACCOUNTS:{' '}
-              <strong style={{ color: 'var(--text-primary)' }}>
-                {staffCount}
-              </strong>
-            </div>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '1.25rem',
-          }}
-        >
-          <div className="ph-card" style={{ padding: '1.4rem' }}>
-            <h2
-              style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700 }}
-            >
-              Issues by Property Zone
+            <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
+              Open High & Emergency Queue ({urgentTickets.length})
             </h2>
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.85rem',
+            <select
+              className="ph-input"
+              style={{ width: 'auto', padding: '0.35rem 0.65rem', fontSize: '0.78rem' }}
+              value={urgentSourceFilter}
+              onChange={(e) => {
+                setUrgentSourceFilter(e.target.value);
+                setUrgentPage(1);
               }}
             >
-              {ZONES_LIST.map((z) => {
-                const count = monthTickets.filter((t) => t.zone === z).length;
-                const pct =
-                  monthTickets.length > 0
-                    ? Math.round((count / monthTickets.length) * 100)
-                    : 0;
-                return (
-                  <div key={z}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: '0.84rem',
-                        marginBottom: '0.3rem',
-                      }}
-                    >
-                      <span>{z}</span>
-                      <strong>
-                        {count} ({pct}%)
-                      </strong>
-                    </div>
-                    <div
-                      style={{
-                        height: '7px',
-                        borderRadius: '999px',
-                        background: 'var(--bg-canvas)',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: `${pct}%`,
-                          height: '100%',
-                          background: 'var(--accent-gold)',
-                        }}
-                      />
+              <option value="All">All Sources</option>
+              <option value="Resident">Residents</option>
+              <option value="Visitor">Visitors</option>
+            </select>
+          </div>
+
+          {paginatedUrgent.length === 0 ? (
+            <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
+              No urgent open tickets match this filter.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+              {paginatedUrgent.map((t, index) => (
+                <div
+                  key={t.id}
+                  onClick={() => {
+                    setInspectedTicketId(t.id);
+                    setShowFullPhoto(false);
+                  }}
+                  style={{
+                    padding: '0.85rem 1rem',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-subtle)',
+                    background: 'var(--bg-canvas)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <strong>
+                      #{(urgentPage - 1) * PAGE_SIZE + index + 1} • {t.id} • {t.title}
+                    </strong>
+                    <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                      <UrgencyBadge urgency={t.urgency} />
+                      <StatusBadge status={t.status} />
                     </div>
                   </div>
-                );
-              })}
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                    {t.submittedBy || 'Resident'} ({t.unit || t.zone}) •{' '}
+                    {formatTicketTimestamp(t)}
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
+          )}
 
-          <div className="ph-card" style={{ padding: '1.4rem' }}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '0.5rem',
-                marginBottom: '1rem',
-              }}
-            >
-              <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>
-                Open High & Emergency Queue ({urgentTickets.length})
-              </h2>
-              <select
-                className="ph-input"
-                style={{
-                  width: 'auto',
-                  padding: '0.35rem 0.65rem',
-                  fontSize: '0.78rem',
-                }}
-                value={urgentSourceFilter}
-                onChange={(e) => {
-                  setUrgentSourceFilter(e.target.value);
-                  setUrgentPage(1);
-                }}
-              >
-                <option value="All">All Sources</option>
-                <option value="Resident">Residents</option>
-                <option value="Visitor">Visitors</option>
-              </select>
-            </div>
-
-            {paginatedUrgent.length === 0 ? (
-              <p
-                style={{
-                  fontSize: '0.86rem',
-                  color: 'var(--text-secondary)',
-                  margin: 0,
-                }}
-              >
-                No high or emergency open tickets match this filter.
-              </p>
-            ) : (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.75rem',
-                }}
-              >
-                {paginatedUrgent.map((t, index) => {
-                  const isVisitor = t.source === 'Visitor';
-                  return (
-                    <div
-                      key={t.id}
-                      onClick={() => {
-                        setInspectedTicket(t);
-                        setShowFullPhoto(false);
-                      }}
-                      style={{
-                        padding: '0.8rem 0.9rem',
-                        borderRadius: '10px',
-                        border: '1px solid var(--border-subtle)',
-                        background: 'var(--bg-canvas)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                          flexWrap: 'wrap',
-                          marginBottom: '0.3rem',
-                        }}
-                      >
-                        <strong style={{ fontSize: '0.9rem' }}>
-                          <span
-                            style={{
-                              color: 'var(--accent-gold)',
-                              marginRight: '0.4rem',
-                            }}
-                          >
-                            #{(urgentPage - 1) * PAGE_SIZE + index + 1}
-                          </span>
-                          {t.id} • {t.title}
-                        </strong>
-                        <div
-                          style={{
-                            display: 'flex',
-                            gap: '0.4rem',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontSize: '0.68rem',
-                              fontWeight: 700,
-                              padding: '0.18rem 0.48rem',
-                              borderRadius: '999px',
-                              background: isVisitor
-                                ? 'rgba(212, 175, 55, 0.14)'
-                                : 'rgba(139, 92, 246, 0.14)',
-                              color: isVisitor
-                                ? 'var(--accent-gold)'
-                                : '#C4B5FD',
-                            }}
-                          >
-                            {isVisitor ? 'Visitor' : 'Resident'}
-                          </span>
-                          <UrgencyBadge urgency={t.urgency} />
-                        </div>
-                      </div>
-                      <div
-                        style={{
-                          fontSize: '0.8rem',
-                          color: 'var(--text-secondary)',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          flexWrap: 'wrap',
-                          gap: '0.4rem',
-                        }}
-                      >
-                        <span>
-                          {isVisitor
-                            ? `${t.submittedBy || 'Anonymous Visitor'} • ${t.zone}`
-                            : `${t.submittedBy || 'Resident'} (${t.unit}) • ${t.zone}`}{' '}
-                          - {formatTicketTimestamp(t)}
-                        </span>
-                        <StatusBadge status={t.status} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <PaginationControls
-              currentPage={urgentPage}
-              totalItems={urgentTickets.length}
-              pageSize={PAGE_SIZE}
-              onPageChange={setUrgentPage}
-              itemLabel="urgent tickets"
-            />
-          </div>
+          <PaginationControls
+            currentPage={urgentPage}
+            totalItems={urgentTickets.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setUrgentPage}
+            itemLabel="urgent tickets"
+          />
         </div>
       </div>
     </section>
