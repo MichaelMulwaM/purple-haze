@@ -3,16 +3,16 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyDlMJw0RD_HOWBsQX_J9ldvJ1bs3Xph6hs',
-  authDomain: 'purple-haze-784f4.firebaseapp.com',
-  projectId: 'purple-haze-784f4',
-  storageBucket: 'purple-haze-784f4.firebasestorage.app',
-  messagingSenderId: '835777209151',
-  appId: '1:835777209151:web:cffa4db1ebbe74b3c5298a',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 const app = initializeApp(firebaseConfig);
-const secondaryApp = initializeApp(firebaseConfig, 'SecondaryStaffProvisioner');
+const secondaryApp = initializeApp(firebaseConfig, 'Secondary');
 
 export const auth = getAuth(app);
 export const secondaryAuth = getAuth(secondaryApp);
