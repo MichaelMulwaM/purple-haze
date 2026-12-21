@@ -22,6 +22,8 @@ function AccountSettingsModal({ isOpen, currentUser, onClose }) {
       (provider) => provider.providerId === 'password'
     )
   );
+  const isStaff =
+    currentUser?.role === 'admin' || currentUser?.role === 'super_admin';
 
   const resetFormState = () => {
     setCurrentPassword('');
@@ -152,7 +154,6 @@ function AccountSettingsModal({ isOpen, currentUser, onClose }) {
           </button>
         </div>
 
-        {/* Read-only profile summary */}
         <div
           style={{
             display: 'grid',
@@ -172,12 +173,14 @@ function AccountSettingsModal({ isOpen, currentUser, onClose }) {
               {currentUser?.name || firebaseUser?.displayName || 'User'}
             </div>
           </div>
+
           <div>
-            <div className="ph-label">UNIT / DESK</div>
+            <div className="ph-label">{isStaff ? 'ROLE / DESK' : 'APARTMENT'}</div>
             <div style={{ fontWeight: 600 }}>
-              {currentUser?.unit || 'Kileleshwa'}
+              {isStaff ? `${roleLabel} Desk` : currentUser?.unit || 'Apt A-001'}
             </div>
           </div>
+
           <div style={{ gridColumn: '1 / -1' }}>
             <div className="ph-label">EMAIL</div>
             <div style={{ fontWeight: 600, color: 'var(--accent-gold)' }}>
