@@ -84,6 +84,7 @@ function ResidentPortalPage({
 
   const [followUpText, setFollowUpText] = useState('');
   const [followUpFeedback, setFollowUpFeedback] = useState('');
+  const [followUpIsError, setFollowUpIsError] = useState(false);
   const [sendingFollowUp, setSendingFollowUp] = useState(false);
 
   const myTickets = useMemo(() => {
@@ -285,6 +286,7 @@ function ResidentPortalPage({
 
     setSendingFollowUp(true);
     setFollowUpFeedback('');
+    setFollowUpIsError(false);
     try {
       if (onAddFollowUp) {
         await onAddFollowUp(selectedTicket.id, followUpText.trim(), authorName, {
@@ -292,13 +294,19 @@ function ResidentPortalPage({
         });
       }
       setFollowUpText('');
+      setFollowUpIsError(false);
       setFollowUpFeedback(
         isSolved
           ? 'Ticket reopened with your note and sent to the caretaker.'
           : 'Follow-up note sent to the maintenance desk.'
       );
     } catch (err) {
-      setFollowUpFeedback(err?.message || 'Could not send follow-up.');
+      setFollowUpIsError(true);
+      setFollowUpFeedback(
+        err?.code === 'permission-denied'
+          ? 'Missing or insufficient permissions to send a note.'
+          : err?.message || 'Could not send follow-up.'
+      );
     } finally {
       setSendingFollowUp(false);
     }
@@ -409,6 +417,7 @@ function ResidentPortalPage({
                   setSelectedTicketId(null);
                   setShowFullPhoto(false);
                   setFollowUpFeedback('');
+                  setFollowUpIsError(false);
                 }}
                 style={{
                   background: 'transparent',
@@ -445,7 +454,17 @@ function ResidentPortalPage({
               {selectedTicket.submittedBy || 'Resident'} (
               {selectedTicket.unit || selectedTicket.zone})
             </div>
-            <h2 style={{ margin: '0.3rem 0 1rem' }}>{selectedTicket.title}</h2>
+            <h2 style={{ margin: '0.3rem 0 0.35rem' }}>{selectedTicket.title}</h2>
+            <div
+              style={{
+                fontSize: '0.8rem',
+                color: 'var(--text-secondary)',
+                marginBottom: '0.9rem',
+              }}
+            >
+              Created by <strong>{selectedTicket.submittedBy || 'Resident'}</strong> •
+              Logged <strong>{formatTicketTimestamp(selectedTicket)}</strong>
+            </div>
 
             {(selectedTicket.scheduledDate || selectedTicket.counterDate) && (
               <div
@@ -569,7 +588,10 @@ function ResidentPortalPage({
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {selectedTicket.followUps.map((fu, idx) => {
-                      const isCaretaker = fu.authorRole === 'caretaker';
+                      const isCaretaker =
+                        fu.authorRole === 'caretaker' ||
+                        fu.authorRole === 'admin' ||
+                        fu.authorRole === 'super_admin';
                       return (
                         <div
                           key={idx}
@@ -602,6 +624,7 @@ function ResidentPortalPage({
                             >
                               {isCaretaker ? 'CARETAKER' : 'RESIDENT'} •{' '}
                               {fu.author}
+                              {fu.reopened ? ' (Reopened)' : ''}
                             </strong>
                             <span style={{ color: 'var(--text-secondary)' }}>
                               {fu.createdAt}
@@ -642,10 +665,17 @@ function ResidentPortalPage({
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  gap: '0.75rem',
                   marginTop: '0.75rem',
                 }}
               >
-                <span style={{ fontSize: '0.8rem', color: '#34D399' }}>
+                <span
+                  style={{
+                    fontSize: '0.8rem',
+                    fontWeight: followUpIsError ? 600 : 400,
+                    color: followUpIsError ? '#FCA5A5' : '#34D399',
+                  }}
+                >
                   {followUpFeedback}
                 </span>
                 <button
