@@ -14,6 +14,19 @@ const STATUS_OPTIONS = [
   'Solved',
 ];
 
+function formatCreatorMeta(ticket) {
+  const author =
+    ticket?.submittedBy ||
+    (ticket?.source === 'Visitor' ? 'Anonymous Visitor' : 'Resident');
+  const sourceLabel =
+    ticket?.source === 'Visitor'
+      ? 'Visitor'
+      : ticket?.unit && ticket.unit !== 'Shared Area'
+      ? `Resident • ${ticket.unit}`
+      : 'Portal';
+  return `${author} (${sourceLabel})`;
+}
+
 function MaintenanceAdminPage({
   currentUser = null,
   tickets = [],
@@ -111,7 +124,8 @@ function MaintenanceAdminPage({
       return (
         (t.title || '').toLowerCase().includes(q) ||
         (t.id || '').toLowerCase().includes(q) ||
-        (t.unit || '').toLowerCase().includes(q)
+        (t.unit || '').toLowerCase().includes(q) ||
+        (t.submittedBy || '').toLowerCase().includes(q)
       );
     });
   }, [tickets, viewMode, monthFilter, search]);
@@ -163,7 +177,11 @@ function MaintenanceAdminPage({
       setCaretakerCommentDraft('');
       setSavedNotice(`Updated #${selectedTicket.id} (${statusDraft}).`);
     } catch (err) {
-      setErrorMsg(err?.message || 'Could not save update.');
+      setErrorMsg(
+        err?.code === 'permission-denied'
+          ? 'Missing or insufficient permissions to update this ticket.'
+          : err?.message || 'Could not save update.'
+      );
     } finally {
       setSaving(false);
     }
@@ -204,7 +222,18 @@ function MaintenanceAdminPage({
               </div>
             </div>
 
-            <h2 style={{ margin: '0.4rem 0 1rem' }}>{selectedTicket.title}</h2>
+            <h2 style={{ margin: '0.4rem 0 0.35rem' }}>{selectedTicket.title}</h2>
+            <div
+              style={{
+                fontSize: '0.8rem',
+                color: 'var(--text-secondary)',
+                marginBottom: '0.85rem',
+              }}
+            >
+              Created by <strong>{formatCreatorMeta(selectedTicket)}</strong> •
+              Logged <strong>{formatTicketTimestamp(selectedTicket)}</strong>
+            </div>
+
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
               {selectedTicket.description}
             </p>
@@ -322,6 +351,70 @@ function MaintenanceAdminPage({
                 />
               </div>
 
+              {Array.isArray(selectedTicket.followUps) &&
+                selectedTicket.followUps.length > 0 && (
+                  <div>
+                    <div className="ph-label" style={{ color: '#A78BFA' }}>
+                      ↳ CONVERSATION & UPDATES ({selectedTicket.followUps.length})
+                    </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.5rem',
+                      }}
+                    >
+                      {selectedTicket.followUps.map((fu, idx) => {
+                        const isCaretaker =
+                          fu.authorRole === 'caretaker' ||
+                          fu.authorRole === 'admin' ||
+                          fu.authorRole === 'super_admin';
+                        return (
+                          <div
+                            key={idx}
+                            style={{
+                              padding: '0.75rem 0.9rem',
+                              borderRadius: '8px',
+                              borderLeft: isCaretaker
+                                ? '3px solid var(--accent-gold)'
+                                : '3px solid #A78BFA',
+                              background: isCaretaker
+                                ? 'rgba(212, 175, 55, 0.08)'
+                                : 'rgba(139, 92, 246, 0.08)',
+                              fontSize: '0.85rem',
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                fontSize: '0.74rem',
+                                marginBottom: '0.2rem',
+                              }}
+                            >
+                              <strong
+                                style={{
+                                  color: isCaretaker
+                                    ? 'var(--accent-gold)'
+                                    : '#C4B5FD',
+                                }}
+                              >
+                                {isCaretaker ? 'CARETAKER' : 'RESIDENT'} •{' '}
+                                {fu.author}
+                                {fu.reopened ? ' (Reopened)' : ''}
+                              </strong>
+                              <span style={{ color: 'var(--text-secondary)' }}>
+                                {fu.createdAt}
+                              </span>
+                            </div>
+                            <div>{fu.note}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
               <div>
                 <label className="ph-label">
                   ADMIN COMMENT{' '}
@@ -338,7 +431,11 @@ function MaintenanceAdminPage({
 
               {errorMsg && (
                 <div
-                  style={{ color: '#FCA5A5', fontSize: '0.82rem', fontWeight: 600 }}
+                  style={{
+                    color: '#FCA5A5',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                  }}
                 >
                   {errorMsg}
                 </div>
@@ -501,7 +598,7 @@ function MaintenanceAdminPage({
                 type="text"
                 className="ph-input"
                 style={{ width: '240px', padding: '0.45rem 0.75rem', fontSize: '0.82rem' }}
-                placeholder="Search ID, title, or unit..."
+                placeholder="Search ID, title, unit, or creator..."
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -541,6 +638,7 @@ function MaintenanceAdminPage({
                     <th>ID</th>
                     <th>Unit / Zone</th>
                     <th>Issue</th>
+                    <th>Logged</th>
                     <th>Urgency</th>
                     <th>Status</th>
                   </tr>
@@ -561,18 +659,26 @@ function MaintenanceAdminPage({
                       </td>
                       <td>{t.unit || t.zone}</td>
                       <td>
-                        {t.title}
-                        {(t.photoUrl || t.photoName) && (
-                          <span
-                            style={{
-                              fontSize: '0.7rem',
-                              color: 'var(--accent-gold)',
-                              marginLeft: '0.35rem',
-                            }}
-                          >
-                            [Photo]
-                          </span>
-                        )}
+                        <div style={{ fontWeight: 600 }}>
+                          {t.title}
+                          {(t.photoUrl || t.photoName) && (
+                            <span
+                              style={{
+                                fontSize: '0.7rem',
+                                color: 'var(--accent-gold)',
+                                marginLeft: '0.35rem',
+                              }}
+                            >
+                              [Photo]
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                          {formatCreatorMeta(t)}
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {formatTicketTimestamp(t)}
                       </td>
                       <td><UrgencyBadge urgency={t.urgency} /></td>
                       <td><StatusBadge status={t.status} /></td>
