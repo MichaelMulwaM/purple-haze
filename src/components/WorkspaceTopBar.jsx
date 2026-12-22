@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTheme } from '../context/ThemeContext';
 import NotificationBell from './NotificationBell';
+import UserStatusPill from './UserStatusPill';
 
 const VIEW_TITLES = {
   'resident:requests': 'My Open Tickets',
@@ -66,6 +67,11 @@ function WorkspaceTopBar({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+        <UserStatusPill
+          currentUser={currentUser}
+          onClick={onOpenAccountSettings}
+        />
+
         <NotificationBell
           notifications={notifications}
           onDismissNotification={onDismissNotification}
@@ -122,15 +128,6 @@ function WorkspaceTopBar({
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
             </svg>
           )}
-        </button>
-
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={onOpenAccountSettings}
-          style={{ padding: '0.45rem 0.8rem', fontSize: '0.8rem' }}
-        >
-          Account
         </button>
 
         <button
