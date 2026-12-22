@@ -12,6 +12,7 @@ import {
   formatApartmentNumber,
   isValidApartmentNumber,
 } from '../utils/apartmentFormat';
+import { getAuthErrorMessage } from '../utils/authErrors';
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -23,7 +24,7 @@ const withTimeout = (promise, ms = 12000) =>
         () =>
           reject(
             new Error(
-              'Request timed out. Check your internet connection and Firestore rules.'
+              'Request timed out. Check your internet connection and try again.'
             )
           ),
         ms
@@ -144,7 +145,7 @@ function SignInPage({ onLoginSuccess, onBackToLanding }) {
         `Registered with Google for ${formattedUnit}. A Maintenance Admin has been notified to approve your account.`
       );
     } catch (err) {
-      setError(err?.message || 'Google sign-in failed.');
+      setError(getAuthErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -234,13 +235,9 @@ function SignInPage({ onLoginSuccess, onBackToLanding }) {
       }
     } catch (err) {
       if (err?.code === 'auth/email-already-in-use') {
-        setError(
-          'That email already has an account. Switch to Sign In, or delete the test user in Firebase Auth to register again.'
-        );
+        setError('That email already has an account. Switch to Sign In instead.');
       } else {
-        setError(
-          err?.code ? `${err.code}: ${err.message}` : err?.message || 'Authentication failed.'
-        );
+        setError(getAuthErrorMessage(err));
       }
     } finally {
       setLoading(false);
